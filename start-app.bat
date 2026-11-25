@@ -27,6 +27,7 @@ if !PELAGIC_WAIT! geq 30 (
 ping -n 2 127.0.0.1 >nul
 goto :wait
 :ready
+if /I "%~1"=="--no-open" exit /b 0
 start "" "http://127.0.0.1:4392"
 exit /b 0
 :missing
