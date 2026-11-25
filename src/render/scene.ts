@@ -8,6 +8,8 @@ import { Creature, type Filament } from '../simulation/creature';
 import { bellPoint } from '../simulation/math';
 import { log } from '../platform/logger';
 import * as shaders from './shaders';
+import { OceanLife } from '../simulation/ocean';
+import { OceanRenderer } from './ocean';
 
 type Tube = {
   filament: Filament;
@@ -24,6 +26,10 @@ export class OceanScene {
   readonly composer: EffectComposer;
   readonly bloom: UnrealBloomPass;
   readonly creatureRoot = new THREE.Group();
+  readonly heroGroup = new THREE.Group();
+  readonly ocean: OceanLife;
+  ecosystem = false;
+  private oceanRenderer: OceanRenderer | undefined;
   readonly bellRoot = new THREE.Group();
   readonly uniforms = {
     uTime: { value: 0 },
@@ -52,7 +58,9 @@ export class OceanScene {
     creature: Creature,
     random: () => number,
     pixelRatio: number,
+    ocean: OceanLife,
   ) {
+    this.ocean = ocean;
     this.canvas = canvas;
     this.creature = creature;
     this.renderer = new THREE.WebGLRenderer({
@@ -95,7 +103,8 @@ export class OceanScene {
     );
     sky.renderOrder = -10;
     this.scene.add(sky);
-    this.scene.add(this.creatureRoot);
+    this.scene.add(this.heroGroup);
+    this.heroGroup.add(this.creatureRoot);
     this.creatureRoot.add(this.bellRoot);
     this.makeBell();
     this.makeAnatomy();
@@ -343,7 +352,7 @@ export class OceanScene {
       const mesh = new THREE.Mesh(geometry, material);
       mesh.frustumCulled = false;
       mesh.renderOrder = filament.oral ? 1 : 2;
-      this.scene.add(mesh);
+      this.heroGroup.add(mesh);
       this.tubes.push({ filament, geometry, positions, normals, sides });
     }
   }
@@ -475,7 +484,7 @@ export class OceanScene {
     for (let i = 0; i < this.rings.length; i++) {
       const ring = this.rings[i]!,
         ripple = c.ripples[i];
-      ring.visible = !!ripple;
+      ring.visible = !!ripple && !this.ecosystem;
       if (!ripple) continue;
       const age = c.time - ripple.start,
         radius = Math.max(0.01, age * 3.8);
@@ -484,10 +493,47 @@ export class OceanScene {
       ring.scale.setScalar(radius);
       ring.material.opacity = Math.exp(-age * 1.6) * 0.3;
     }
+    if (this.ecosystem) this.oceanRenderer?.update();
     this.controls.update();
     this.composer.render();
   }
+  setEcosystem(enabled: boolean): void {
+    this.ecosystem = enabled;
+    if (enabled) {
+      this.ocean.seedIfEmpty();
+      this.oceanRenderer ??= new OceanRenderer(this.scene, this.ocean);
+      this.oceanRenderer.root.visible = true;
+      this.heroGroup.scale.setScalar(0.43);
+      this.heroGroup.position.set(-1.5, 1.35, 0);
+      this.creature.attracted = false;
+      this.setLight(this.creature.position, false);
+      this.controls.minDistance = 10;
+      this.controls.maxDistance = 32;
+      this.controls.autoRotate = false;
+      const portrait = this.width / this.height < 0.8;
+      this.camera.position.set(
+        portrait ? 12 : 9,
+        portrait ? 6 : 4,
+        portrait ? 24 : 15,
+      );
+      this.controls.target.set(0, -0.2, 0);
+      this.controls.update();
+    } else {
+      if (this.oceanRenderer) this.oceanRenderer.root.visible = false;
+      this.heroGroup.scale.setScalar(1);
+      this.heroGroup.position.set(0, 0, 0);
+      this.controls.minDistance = 6.5;
+      this.controls.maxDistance = 15;
+      this.resetCamera();
+    }
+  }
   resetCamera(): void {
+    if (this.ecosystem) {
+      this.camera.position.set(9, 4, 15);
+      this.controls.target.set(0, -0.2, 0);
+      this.controls.update();
+      return;
+    }
     this.camera.position.set(3.2, 1.0, 9.0);
     this.controls.target.set(0, -1.05, 0);
     this.controls.update();
@@ -504,7 +550,11 @@ export class OceanScene {
     this.composer.dispose();
     this.bloom.dispose();
     this.scene.traverse((object) => {
-      if (object instanceof THREE.Mesh || object instanceof THREE.Points) {
+      if (
+        object instanceof THREE.Mesh ||
+        object instanceof THREE.Points ||
+        object instanceof THREE.LineSegments
+      ) {
         object.geometry.dispose();
         const materials = Array.isArray(object.material)
           ? object.material

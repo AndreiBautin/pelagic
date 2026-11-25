@@ -510,3 +510,93 @@ legend {
     transition-duration: 0.01ms !important;
   }
 }
+.mode-button {
+  background: rgba(22, 45, 57, 0.35);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 0 17px;
+  font-size: 12px;
+  min-height: 36px;
+  backdrop-filter: blur(12px);
+}
+.mode-button[aria-pressed='true'] {
+  border-color: #95d7e16b;
+  color: #b8e7ef;
+}
+.ocean-add {
+  pointer-events: auto;
+  background: rgba(12, 33, 45, 0.65);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 12px 17px;
+  font-size: 12px;
+  backdrop-filter: blur(12px);
+}
+.ocean-panel {
+  left: 40px;
+  right: auto;
+  width: 270px;
+}
+.ocean-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.ocean-options button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1531428c;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 12px 10px;
+  font-size: 12px;
+  min-height: 44px;
+  text-align: left;
+}
+.ocean-options button:hover {
+  background: #23506a8c;
+}
+.ocean-options span {
+  font-size: 10px;
+  color: var(--muted);
+}
+.ocean-stats {
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--muted);
+  margin: 20px 0 14px;
+}
+.ocean-reset {
+  background: none;
+  border-bottom: 1px solid var(--line);
+  padding: 3px 0;
+  font-size: 12px;
+  color: #9bb7c2;
+}
+@media (max-width: 600px) {
+  .mode-button {
+    padding: 0 10px;
+    font-size: 11px;
+  }
+  .ocean-panel {
+    left: 18px;
+    width: 260px;
+    max-height: calc(100svh - 180px);
+    overflow: auto;
+  }
+  .ocean-add {
+    font-size: 11px;
+    padding: 11px 12px;
+    position: absolute;
+    left: 0;
+    bottom: 0;
+  }
+  .footer:has(.ocean-add:not([hidden])) .interaction {
+    margin-left: auto;
+    margin-right: 39px;
+  }
+  .brand span {
+    letter-spacing: 0.2em;
+  }
+}

@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#020b12" />
     <meta
       name="description"
-      content="An encounter with a luminous deep-sea creature. An interactive real-time jellyfish, made with procedural geometry and simulated tentacles."
+      content="Interactive ocean life. Meet a luminous jellyfish, then build a small aquarium with schooling fish, rays, plants, rocks and feeding."
     />
-    <title>PELAGIC — a deep sea encounter</title>
+    <title>PELAGIC — Interactive Ocean Life</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
@@ -29,6 +29,14 @@
           ><span>PELAGIC</span></a
         >
         <nav class="toolbar" aria-label="Scene controls">
+          <button
+            id="ocean-mode"
+            class="mode-button"
+            aria-label="Explore the ocean ecosystem"
+            aria-pressed="false"
+          >
+            Ocean
+          </button>
           <button
             id="sound"
             class="icon-button"
@@ -117,22 +125,50 @@
         <p id="performance" class="performance"></p>
       </aside>
       <footer class="chrome footer">
+        <button
+          id="ocean-add"
+          class="ocean-add"
+          aria-expanded="false"
+          aria-controls="ocean-panel"
+          hidden
+        >
+          Add to ocean
+        </button>
         <div class="interaction">
           <p id="hint">
             Move to attract <span>·</span> Click to pulse <span>·</span> Drag to
             orbit
           </p>
           <button id="pulse" class="pulse-button">
-            <span class="pulse-symbol" aria-hidden="true"></span>Pulse<span
-              class="key"
-              >SPACE</span
-            >
+            <span class="pulse-symbol" aria-hidden="true"></span
+            ><span id="pulse-label">Pulse</span><span class="key">SPACE</span>
           </button>
         </div>
         <button id="hide" class="quiet-button" aria-label="Hide interface">
           Hide interface <span class="key">H</span>
         </button>
       </footer>
+      <aside
+        id="ocean-panel"
+        class="panel ocean-panel"
+        aria-label="Add to ocean"
+        hidden
+      >
+        <div class="panel-heading">
+          <h2>Add to ocean</h2>
+          <button id="ocean-close" aria-label="Close ocean controls">×</button>
+        </div>
+        <div class="ocean-options">
+          <button data-add="fish">Schooling fish <span>+6</span></button
+          ><button data-add="ray">Manta ray <span>+1</span></button
+          ><button data-add="jelly">Jellyfish <span>+1</span></button
+          ><button data-add="food">Food</button
+          ><button data-add="rock">Rock</button
+          ><button data-add="plant">Seagrass</button>
+        </div>
+        <p id="ocean-stats" class="ocean-stats"></p>
+        <button id="ocean-reset" class="ocean-reset">Reset ocean</button>
+      </aside>
       <button id="show" class="show-button" hidden>
         Show controls <span class="key">H</span>
       </button>

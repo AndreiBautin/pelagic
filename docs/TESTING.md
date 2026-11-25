@@ -19,3 +19,5 @@ Pixel-perfect appearance, subjective beauty, and physical speaker output require
 `scripts/check-boundaries.mjs` injects seven representative violations into ESLint's in-memory API; they must be rejected. This proves the restrictions on browser-free simulation, module direction, ambient time/randomness, persistence and direct logging actually fire.
 
 Desktop Chrome visual review has confirmed rendered shaders, color switching, glow changes, a pulse response and camera orbit. The settings display approximately 60 fps at 100% render resolution on the current desktop. This is an observation, not a cross-device performance guarantee.
+
+Aquarium tests in `tests/ocean.test.ts` cover fixed-step equivalence at different frame rates, starter population idempotence, allocation limits, malformed feeding input, food consumption and expiry, finite bounded movement under strong current, catch-up limits and explicit reset. Rendering and animal appearance require native browser review; unit tests cannot establish transparency quality or cross-device performance.

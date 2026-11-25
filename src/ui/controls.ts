@@ -27,7 +27,63 @@ export function connectControls(
     dragging = false,
     pressed = false,
     hidden = false;
+  const mode = element<HTMLButtonElement>('ocean-mode'),
+    oceanPanel = element('ocean-panel'),
+    add = element('ocean-add');
+  const showOceanPanel = (open: boolean): void => {
+    oceanPanel.hidden = !open;
+    add.setAttribute('aria-expanded', String(open));
+    if (open) {
+      settings.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+    }
+  };
+  mode.addEventListener('click', () => {
+    scene.setEcosystem(!scene.ecosystem);
+    const active = scene.ecosystem;
+    canvas.setAttribute(
+      'aria-label',
+      active
+        ? 'Interactive aquarium. Click to feed the fish, drag to orbit, or use Add to ocean to add animals and objects.'
+        : 'Interactive bioluminescent jellyfish. Move to attract, click to send a light pulse, or drag to orbit.',
+    );
+    mode.textContent = active ? 'Jellyfish' : 'Ocean';
+    mode.setAttribute('aria-pressed', String(active));
+    mode.setAttribute(
+      'aria-label',
+      active ? 'Return to the jellyfish' : 'Explore the ocean ecosystem',
+    );
+    add.hidden = !active;
+    showOceanPanel(false);
+    element('pulse-label').textContent = active ? 'Feed' : 'Pulse';
+    const hint = element('hint');
+    hint.textContent = active
+      ? 'Click to feed · Drag to orbit'
+      : 'Move to attract · Click to pulse · Drag to orbit';
+    hint.classList.remove('faded');
+    setTimeout(() => hint.classList.add('faded'), 8000);
+  });
+  add.addEventListener('click', () => showOceanPanel(oceanPanel.hidden));
+  element('ocean-close').addEventListener('click', () => showOceanPanel(false));
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    '[data-add]',
+  ))
+    button.addEventListener('click', () => {
+      const kind = button.dataset.add;
+      let added = 0;
+      if (kind === 'fish' || kind === 'ray' || kind === 'jelly')
+        added = scene.ocean.addAnimals(kind);
+      if (kind === 'rock' || kind === 'plant')
+        added = scene.ocean.addObject(kind) ? 1 : 0;
+      if (kind === 'food') added = scene.ocean.feed({ x: 0, y: 2.3, z: 0 });
+      if (!added) announce('The ocean is full for this item.');
+    });
+  element('ocean-reset').addEventListener('click', () => {
+    scene.ocean.resetOcean();
+    announce('Ocean reset.');
+  });
   const setSettings = (open: boolean): void => {
+    if (open) showOceanPanel(false);
     settings.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
     toggle.setAttribute(
@@ -40,6 +96,10 @@ export function connectControls(
   toggle.addEventListener('click', () => setSettings(settings.hidden));
   element('settings-close').addEventListener('click', () => setSettings(false));
   const pulse = (): void => {
+    if (scene.ecosystem) {
+      scene.ocean.feed({ x: 0, y: 2.3, z: 0 });
+      return;
+    }
     if (
       creature.pulse(creature.attracted ? creature.target : creature.position)
     ) {
@@ -55,6 +115,7 @@ export function connectControls(
     scene.controls.autoRotate = false;
   });
   canvas.addEventListener('pointermove', (event) => {
+    if (scene.ecosystem) return;
     if (pressed && Math.hypot(event.clientX - downX, event.clientY - downY) > 6)
       dragging = true;
     if (dragging) return;
@@ -68,8 +129,11 @@ export function connectControls(
       Math.hypot(event.clientX - downX, event.clientY - downY) < 7
     ) {
       const point = scene.pointAt(event.clientX, event.clientY);
-      creature.attract(point);
-      pulse();
+      if (scene.ecosystem) scene.ocean.feed(point);
+      else {
+        creature.attract(point);
+        pulse();
+      }
     }
     pressed = false;
     dragging = false;
@@ -180,6 +244,7 @@ export function connectControls(
     document.body.classList.toggle('ui-hidden', hidden);
     element('show').hidden = !hidden;
     if (hidden) {
+      showOceanPanel(false);
       settings.hidden = true;
       toggle.setAttribute('aria-expanded', 'false');
       element('show').focus();
@@ -190,6 +255,10 @@ export function connectControls(
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !settings.hidden) {
       setSettings(false);
+      return;
+    }
+    if (event.key === 'Escape' && !oceanPanel.hidden) {
+      showOceanPanel(false);
       return;
     }
     if (

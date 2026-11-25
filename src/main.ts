@@ -2,6 +2,7 @@ import './style.css';
 import { Creature } from './simulation/creature';
 import { seededRandom } from './simulation/math';
 import { AdaptiveQuality } from './simulation/quality';
+import { OceanLife } from './simulation/ocean';
 import { parseConfig } from './platform/config';
 import { log } from './platform/logger';
 import { OceanAudio } from './platform/audio';
@@ -37,6 +38,7 @@ try {
     creature,
     seededRandom(8311),
     config.pixelRatio,
+    new OceanLife(seededRandom(11042)),
   );
   const audio = new OceanAudio();
   const preferences: Preferences = {
@@ -70,12 +72,22 @@ try {
     frameTime = 0;
   const stop = startFrames((seconds, milliseconds) => {
     creature.advance(seconds * (preferences.gentle ? 0.3 : 1));
+    if (scene.ecosystem) {
+      scene.ocean.current = creature.current;
+      scene.ocean.advance(seconds * (preferences.gentle ? 0.3 : 1));
+    }
     if (preferences.quality === 'auto' && quality.sample(milliseconds))
       resize();
     scene.render();
     frameCount++;
     frameTime += milliseconds;
     if (frameTime > 1000) {
+      if (scene.ecosystem) {
+        const count = (kind: 'fish' | 'ray' | 'jelly'): number =>
+          scene.ocean.animals.filter((a) => a.species === kind).length;
+        element('ocean-stats').textContent =
+          `${count('fish')} fish · ${count('ray')} ${count('ray') === 1 ? 'ray' : 'rays'} · ${count('jelly') + 1} jellyfish`;
+      }
       element('performance').textContent =
         `${Math.round((frameCount * 1000) / frameTime)} fps · ${Math.round(scene.renderer.getPixelRatio() * 100)}% resolution`;
       frameCount = 0;
