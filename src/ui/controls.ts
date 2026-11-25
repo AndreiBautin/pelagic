@@ -44,7 +44,6 @@ export function connectControls(
       creature.pulse(creature.attracted ? creature.target : creature.position)
     ) {
       audio.pulse();
-      announce('A little light, returned.');
     }
   };
   element('pulse').addEventListener('click', pulse);
@@ -133,13 +132,13 @@ export function connectControls(
   });
   element('capture').addEventListener('click', () => {
     scene.capture();
-    announce('Image saved without the interface.');
+    announce('Image saved.');
   });
   element('reset').addEventListener('click', () => {
     creature.attracted = false;
     scene.resetCamera();
     scene.controls.autoRotate = !preferences.gentle;
-    announce('Back to the quiet.');
+    announce('View reset.');
   });
   const sound = element('sound');
   const toggleSound = async (): Promise<void> => {
@@ -150,7 +149,7 @@ export function connectControls(
         'aria-label',
         enabled ? 'Turn sound off' : 'Turn sound on',
       );
-      announce(enabled ? 'Ocean sound on.' : 'Ocean sound off.');
+      announce(enabled ? 'Sound on.' : 'Sound off.');
     } catch {
       log('audio.unavailable');
       announce('Sound is unavailable in this browser.');

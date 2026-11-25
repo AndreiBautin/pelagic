@@ -73,7 +73,7 @@ a {
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
-    ellipse at 60% 40%,
+    ellipse at 50% 40%,
     transparent 25%,
     rgba(0, 4, 9, 0.38) 100%
   );
@@ -110,13 +110,6 @@ a {
   letter-spacing: 0.38em;
   font-weight: 400;
 }
-.brand small {
-  display: block;
-  letter-spacing: 0.22em;
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: 9px;
-}
 .toolbar {
   display: flex;
   gap: 8px;
@@ -145,57 +138,6 @@ a {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.introduction {
-  position: absolute;
-  left: 6%;
-  top: 39%;
-  pointer-events: none;
-  max-width: 430px;
-}
-.eyebrow {
-  font-size: 10px;
-  letter-spacing: 0.3em;
-  color: #91c3d1;
-  margin: 0 0 24px;
-}
-.introduction h1 {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(30px, 3.2vw, 52px);
-  line-height: 1.17;
-  font-weight: 400;
-  letter-spacing: -0.035em;
-  margin: 0;
-  color: #deeced;
-}
-.introduction h1 em {
-  font-weight: 400;
-  color: #9abecb;
-}
-.intro-copy {
-  font-size: 14px;
-  color: var(--muted);
-  line-height: 1.8;
-  margin: 24px 0 34px;
-}
-.specimen {
-  display: flex;
-  gap: 13px;
-  font-size: 9px;
-  letter-spacing: 0.2em;
-  color: #647f8d;
-  line-height: 1.8;
-}
-.specimen-line {
-  height: 34px;
-  width: 1px;
-  background: linear-gradient(#81c8da, transparent);
-}
-.specimen strong {
-  font-size: 11px;
-  letter-spacing: 0.02em;
-  color: #9ab5bf;
-  font-weight: 400;
-}
 .footer {
   position: absolute;
   bottom: 34px;
@@ -205,36 +147,6 @@ a {
   justify-content: space-between;
   align-items: flex-end;
   pointer-events: none;
-}
-.depth {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 9px;
-  letter-spacing: 0.22em;
-  color: #7d9da9;
-}
-.depth small {
-  display: block;
-  font-family: Georgia, serif;
-  font-style: italic;
-  letter-spacing: 0.02em;
-  font-size: 13px;
-  margin-top: 9px;
-  color: #a2bdc6;
-}
-.depth-mark {
-  display: block;
-  width: 12px;
-  height: 36px;
-  border: 1px solid #527781;
-  border-top: 0;
-  border-bottom: 0;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0 8px,
-    #527781 8px 9px
-  );
 }
 .interaction {
   pointer-events: auto;
@@ -291,6 +203,7 @@ a {
   margin-left: 12px;
 }
 .quiet-button {
+  margin-left: auto;
   pointer-events: auto;
   color: #74939e;
   font-size: 11px;
@@ -431,19 +344,14 @@ legend {
   padding: 10px 6px;
   font-size: 11px;
 }
-.panel-note {
-  font-size: 10px;
-  line-height: 1.8;
-  color: #617e8c;
-  margin: 22px 0 0;
-}
 .performance {
   font-size: 12px;
   color: #9ab9c4;
   margin: 18px 0 0;
 }
 .interaction p.faded {
-  opacity: 0.2;
+  opacity: 0;
+  visibility: hidden;
 }
 .status {
   position: absolute;
@@ -506,9 +414,6 @@ legend {
   display: none;
 }
 @media (min-width: 1800px) {
-  .introduction {
-    left: 8%;
-  }
   .masthead {
     left: 60px;
     right: 60px;
@@ -519,16 +424,6 @@ legend {
   }
 }
 @media (max-width: 900px) {
-  .introduction {
-    left: 5%;
-    max-width: 240px;
-  }
-  .introduction h1 {
-    font-size: 33px;
-  }
-  .intro-copy {
-    font-size: 12px;
-  }
   .masthead {
     left: 26px;
     right: 24px;
@@ -538,9 +433,6 @@ legend {
     left: 26px;
     right: 24px;
     bottom: 26px;
-  }
-  .depth {
-    display: none;
   }
   .interaction {
     position: relative;
@@ -561,9 +453,6 @@ legend {
     right: 24px;
     top: 85px;
   }
-  .specimen {
-    display: none;
-  }
 }
 @media (max-width: 600px) {
   .masthead {
@@ -582,10 +471,6 @@ legend {
     width: 25px;
     height: 33px;
   }
-  .brand small {
-    font-size: 8px;
-    letter-spacing: 0.12em;
-  }
   .toolbar {
     gap: 5px;
   }
@@ -595,21 +480,6 @@ legend {
   }
   .icon-button svg {
     width: 17px;
-  }
-  .introduction {
-    top: auto;
-    bottom: 155px;
-    left: 25px;
-  }
-  .eyebrow {
-    font-size: 8px;
-    margin-bottom: 10px;
-  }
-  .introduction h1 {
-    font-size: 25px;
-  }
-  .intro-copy {
-    display: none;
   }
   .interaction p {
     font-size: 10px;

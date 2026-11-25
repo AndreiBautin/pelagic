@@ -26,7 +26,7 @@
             <path
               d="M8 23C5 28 12 31 8 37M16 24C20 29 11 32 16 39M24 23C28 29 20 30 24 36M10 20C8 9 24 9 22 20"
             /></svg
-          ><span>PELAGIC<small>A DEEP SEA ENCOUNTER</small></span></a
+          ><span>PELAGIC</span></a
         >
         <nav class="toolbar" aria-label="Scene controls">
           <button
@@ -64,20 +64,9 @@
           </button>
         </nav>
       </header>
-      <section class="chrome introduction" aria-label="About this encounter">
-        <p class="eyebrow">LIFE IN THE QUIET</p>
-        <h1>A little light.<br /><em>An entire world.</em></h1>
-        <p class="intro-copy">Drift closer. It knows<br />you’re there.</p>
-        <div class="specimen">
-          <span class="specimen-line"></span
-          ><span
-            >BIOLUMINESCENCE<br /><strong>Inspired by the deep.</strong></span
-          >
-        </div>
-      </section>
       <aside id="settings" class="panel" aria-label="Settings" hidden>
         <div class="panel-heading">
-          <h2>Your encounter</h2>
+          <h2>Settings</h2>
           <button id="settings-close" aria-label="Close settings">×</button>
         </div>
         <label class="range-label" for="glow"
@@ -125,22 +114,19 @@
           <button id="capture">Save image</button
           ><button id="reset">Reset view</button>
         </div>
-        <p id="performance" class="performance">Measuring the current…</p>
-        <p class="panel-note">
-          A procedural creature, imagined.<br />No models, videos, or textures
-          downloaded.
-        </p>
+        <p id="performance" class="performance"></p>
       </aside>
       <footer class="chrome footer">
-        <div class="depth">
-          <span class="depth-mark" aria-hidden="true"></span
-          ><span>THE OPEN OCEAN<small>Stay a little longer.</small></span>
-        </div>
         <div class="interaction">
-          <p id="hint">Move to attract <span>·</span> Drag to orbit</p>
+          <p id="hint">
+            Move to attract <span>·</span> Click to pulse <span>·</span> Drag to
+            orbit
+          </p>
           <button id="pulse" class="pulse-button">
-            <span class="pulse-symbol" aria-hidden="true"></span>Send a
-            pulse<span class="key">SPACE</span>
+            <span class="pulse-symbol" aria-hidden="true"></span>Pulse<span
+              class="key"
+              >SPACE</span
+            >
           </button>
         </div>
         <button id="hide" class="quiet-button" aria-label="Hide interface">
@@ -151,7 +137,7 @@
         Show controls <span class="key">H</span>
       </button>
       <div id="status" class="status" role="status" aria-live="polite">
-        Entering the blue…
+        Loading…
       </div>
       <section id="error" class="error" hidden>
         <h2>The ocean couldn’t open.</h2>

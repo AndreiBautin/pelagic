@@ -442,9 +442,7 @@ export class OceanScene {
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
-    if (width > 900)
-      this.camera.setViewOffset(width, height, -width * 0.1, 0, width, height);
-    else this.camera.clearViewOffset();
+    this.camera.clearViewOffset();
     this.camera.fov = width / height < 0.8 ? 53 : 39;
     this.camera.updateProjectionMatrix();
     this.composer.setPixelRatio(ratio);

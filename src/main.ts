@@ -85,7 +85,7 @@ try {
       started = true;
       document.body.classList.add('ready');
       status.classList.add('quiet');
-      setTimeout(() => element('hint').classList.add('faded'), 18000);
+      setTimeout(() => element('hint').classList.add('faded'), 8000);
     }
   }, fail);
   window.addEventListener(
