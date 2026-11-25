@@ -9,9 +9,162 @@
       content="An encounter with a luminous deep-sea creature. An interactive real-time jellyfish, made with procedural geometry and simulated tentacles."
     />
     <title>PELAGIC — a deep sea encounter</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
   <body>
-    <main id="app"><h1>PELAGIC</h1></main>
+    <main id="app">
+      <canvas
+        id="ocean"
+        aria-label="Interactive bioluminescent jellyfish. Move to attract, click to send a light pulse, or drag to orbit."
+        tabindex="0"
+      ></canvas>
+      <div class="vignette" aria-hidden="true"></div>
+      <header class="chrome masthead">
+        <a class="brand" href="./" aria-label="PELAGIC home"
+          ><svg viewBox="0 0 32 40" fill="none" aria-hidden="true">
+            <path d="M3 20C3 2 29 2 29 20C22 24 10 24 3 20Z" />
+            <path
+              d="M8 23C5 28 12 31 8 37M16 24C20 29 11 32 16 39M24 23C28 29 20 30 24 36M10 20C8 9 24 9 22 20"
+            /></svg
+          ><span>PELAGIC<small>A DEEP SEA ENCOUNTER</small></span></a
+        >
+        <nav class="toolbar" aria-label="Scene controls">
+          <button
+            id="sound"
+            class="icon-button"
+            aria-label="Turn sound on"
+            aria-pressed="false"
+            title="Sound · M"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4V5ZM16 9l5 6m0-6-5 6" />
+            </svg>
+          </button>
+          <button
+            id="settings-toggle"
+            class="icon-button"
+            aria-label="Open settings"
+            aria-expanded="false"
+            aria-controls="settings"
+            title="Settings"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 7h16M4 17h16M8 4v6m8 4v6" />
+            </svg>
+          </button>
+          <button
+            id="fullscreen"
+            class="icon-button"
+            aria-label="Enter fullscreen"
+            title="Fullscreen · F"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5" />
+            </svg>
+          </button>
+        </nav>
+      </header>
+      <section class="chrome introduction" aria-label="About this encounter">
+        <p class="eyebrow">LIFE IN THE QUIET</p>
+        <h1>A little light.<br /><em>An entire world.</em></h1>
+        <p class="intro-copy">Drift closer. It knows<br />you’re there.</p>
+        <div class="specimen">
+          <span class="specimen-line"></span
+          ><span
+            >BIOLUMINESCENCE<br /><strong>Inspired by the deep.</strong></span
+          >
+        </div>
+      </section>
+      <aside id="settings" class="panel" aria-label="Settings" hidden>
+        <div class="panel-heading">
+          <h2>Your encounter</h2>
+          <button id="settings-close" aria-label="Close settings">×</button>
+        </div>
+        <label class="range-label" for="glow"
+          >Luminescence<output id="glow-value" for="glow">100%</output></label
+        ><input id="glow" type="range" min="40" max="180" value="100" />
+        <label class="range-label" for="current"
+          >Water current<output id="current-value" for="current"
+            >Gentle</output
+          ></label
+        ><input id="current" type="range" min="0" max="100" value="30" />
+        <fieldset>
+          <legend>Light spectrum</legend>
+          <div class="swatches">
+            <button
+              class="swatch ice selected"
+              data-color="ice"
+              aria-label="Icy blue"
+              aria-pressed="true"
+            ></button
+            ><button
+              class="swatch violet"
+              data-color="violet"
+              aria-label="Violet"
+              aria-pressed="false"
+            ></button
+            ><button
+              class="swatch rose"
+              data-color="rose"
+              aria-label="Rose"
+              aria-pressed="false"
+            ></button>
+          </div>
+        </fieldset>
+        <label class="select-label" for="quality"
+          >Rendering<select id="quality">
+            <option value="auto">Adaptive</option>
+            <option value="high">High detail</option>
+            <option value="eco">Low power</option>
+          </select></label
+        >
+        <label class="check-label"
+          ><input id="motion" type="checkbox" />Gentle motion</label
+        >
+        <div class="panel-actions">
+          <button id="capture">Save image</button
+          ><button id="reset">Reset view</button>
+        </div>
+        <p id="performance" class="performance">Measuring the current…</p>
+        <p class="panel-note">
+          A procedural creature, imagined.<br />No models, videos, or textures
+          downloaded.
+        </p>
+      </aside>
+      <footer class="chrome footer">
+        <div class="depth">
+          <span class="depth-mark" aria-hidden="true"></span
+          ><span>THE OPEN OCEAN<small>Stay a little longer.</small></span>
+        </div>
+        <div class="interaction">
+          <p id="hint">Move to attract <span>·</span> Drag to orbit</p>
+          <button id="pulse" class="pulse-button">
+            <span class="pulse-symbol" aria-hidden="true"></span>Send a
+            pulse<span class="key">SPACE</span>
+          </button>
+        </div>
+        <button id="hide" class="quiet-button" aria-label="Hide interface">
+          Hide interface <span class="key">H</span>
+        </button>
+      </footer>
+      <button id="show" class="show-button" hidden>
+        Show controls <span class="key">H</span>
+      </button>
+      <div id="status" class="status" role="status" aria-live="polite">
+        Entering the blue…
+      </div>
+      <section id="error" class="error" hidden>
+        <h2>The ocean couldn’t open.</h2>
+        <p>
+          This encounter needs WebGL 2. Try another browser or enable hardware
+          acceleration, then reload.
+        </p>
+        <button id="reload">Try again</button>
+      </section>
+      <noscript
+        ><p class="error">Enable JavaScript to meet the jellyfish.</p></noscript
+      >
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
