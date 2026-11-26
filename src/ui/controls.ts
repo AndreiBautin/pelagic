@@ -2,6 +2,10 @@ import { Creature } from '../simulation/creature';
 import { OceanScene } from '../render/scene';
 import { OceanAudio, type AudioState } from '../platform/audio';
 import { log } from '../platform/logger';
+import { bindCanvasInput } from './input';
+import { bindCapture } from './capture';
+import { bindShortcuts } from './keyboard';
+import { bindPanels } from './panels';
 export function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
   if (!found) throw new Error(`Missing element ${id}`);
@@ -20,24 +24,23 @@ export function connectControls(
   resize: () => void,
 ): void {
   const canvas = scene.canvas,
-    settings = element('settings'),
-    toggle = element('settings-toggle');
-  let downX = 0,
-    downY = 0,
-    dragging = false,
-    pressed = false,
-    hidden = false;
-  const mode = element<HTMLButtonElement>('ocean-mode'),
-    oceanPanel = element('ocean-panel'),
-    add = element('ocean-add');
-  const showOceanPanel = (open: boolean): void => {
-    oceanPanel.hidden = !open;
-    add.setAttribute('aria-expanded', String(open));
-    if (open) {
-      settings.hidden = true;
-      toggle.setAttribute('aria-expanded', 'false');
-    }
-  };
+    mode = element<HTMLButtonElement>('ocean-mode');
+  const panels = bindPanels(
+    {
+      settings: element('settings'),
+      settingsToggle: element('settings-toggle'),
+      settingsClose: element('settings-close'),
+      settingsFirst: element('glow'),
+      mode,
+      oceanAdd: element('ocean-add'),
+      oceanPanel: element('ocean-panel'),
+      oceanClose: element('ocean-close'),
+      hide: element('hide'),
+      show: element('show'),
+      chrome: [...document.querySelectorAll<HTMLElement>('.chrome')],
+    },
+    document,
+  );
   mode.addEventListener('click', () => {
     scene.setEcosystem(!scene.ecosystem);
     const active = scene.ecosystem;
@@ -53,8 +56,7 @@ export function connectControls(
       'aria-label',
       active ? 'Return to the jellyfish' : 'Explore the ocean ecosystem',
     );
-    add.hidden = !active;
-    showOceanPanel(false);
+    panels.setMode(active);
     element('pulse-label').textContent = active ? 'Feed' : 'Pulse';
     const hint = element('hint');
     hint.textContent = active
@@ -63,8 +65,6 @@ export function connectControls(
     hint.classList.remove('faded');
     setTimeout(() => hint.classList.add('faded'), 8000);
   });
-  add.addEventListener('click', () => showOceanPanel(oceanPanel.hidden));
-  element('ocean-close').addEventListener('click', () => showOceanPanel(false));
   for (const button of document.querySelectorAll<HTMLButtonElement>(
     '[data-add]',
   ))
@@ -82,19 +82,6 @@ export function connectControls(
     scene.ocean.resetOcean();
     announce('Ocean reset.');
   });
-  const setSettings = (open: boolean): void => {
-    if (open) showOceanPanel(false);
-    settings.hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute(
-      'aria-label',
-      open ? 'Close settings' : 'Open settings',
-    );
-    if (open) element('glow').focus();
-    else toggle.focus();
-  };
-  toggle.addEventListener('click', () => setSettings(settings.hidden));
-  element('settings-close').addEventListener('click', () => setSettings(false));
   const pulse = (): void => {
     if (scene.ecosystem) {
       scene.ocean.feed({ x: 0, y: 2.3, z: 0 });
@@ -107,46 +94,7 @@ export function connectControls(
     }
   };
   element('pulse').addEventListener('click', pulse);
-  canvas.addEventListener('pointerdown', (event) => {
-    downX = event.clientX;
-    downY = event.clientY;
-    dragging = false;
-    pressed = true;
-    scene.controls.autoRotate = false;
-  });
-  canvas.addEventListener('pointermove', (event) => {
-    if (scene.ecosystem) return;
-    if (pressed && Math.hypot(event.clientX - downX, event.clientY - downY) > 6)
-      dragging = true;
-    if (dragging) return;
-    const point = scene.pointAt(event.clientX, event.clientY);
-    creature.attract(point);
-    scene.setLight(point, true);
-  });
-  canvas.addEventListener('pointerup', (event) => {
-    if (
-      !dragging &&
-      Math.hypot(event.clientX - downX, event.clientY - downY) < 7
-    ) {
-      const point = scene.pointAt(event.clientX, event.clientY);
-      if (scene.ecosystem) scene.ocean.feed(point);
-      else {
-        creature.attract(point);
-        pulse();
-      }
-    }
-    pressed = false;
-    dragging = false;
-  });
-  const leave = (): void => {
-    pressed = false;
-    dragging = false;
-    creature.attracted = false;
-    scene.setLight(creature.position, false);
-  };
-  canvas.addEventListener('pointerleave', leave);
-  canvas.addEventListener('pointercancel', leave);
-  window.addEventListener('blur', leave);
+  bindCanvasInput(canvas, window, document, scene, creature, pulse);
   element<HTMLInputElement>('glow').addEventListener('input', (event) => {
     const value = (event.currentTarget as HTMLInputElement).valueAsNumber;
     scene.uniforms.uGlow.value = value / 100;
@@ -194,10 +142,7 @@ export function connectControls(
     preferences.gentle = motion.checked;
     scene.controls.autoRotate = !motion.checked;
   });
-  element('capture').addEventListener('click', () => {
-    scene.capture();
-    announce('Image saved.');
-  });
+  bindCapture(element('capture'), scene, announce);
   element('reset').addEventListener('click', () => {
     creature.attracted = false;
     scene.resetCamera();
@@ -259,42 +204,11 @@ export function connectControls(
       document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen',
     ),
   );
-  const hide = (): void => {
-    hidden = !hidden;
-    document.body.classList.toggle('ui-hidden', hidden);
-    element('show').hidden = !hidden;
-    if (hidden) {
-      showOceanPanel(false);
-      settings.hidden = true;
-      toggle.setAttribute('aria-expanded', 'false');
-      element('show').focus();
-    } else element('hide').focus();
-  };
-  element('hide').addEventListener('click', hide);
-  element('show').addEventListener('click', hide);
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !settings.hidden) {
-      setSettings(false);
-      return;
-    }
-    if (event.key === 'Escape' && !oceanPanel.hidden) {
-      showOceanPanel(false);
-      return;
-    }
-    if (
-      event.target instanceof HTMLInputElement ||
-      event.target instanceof HTMLSelectElement
-    )
-      return;
-    if (event.key.toLowerCase() === 'h') hide();
-    if (event.key.toLowerCase() === 'm') void toggleSound();
-    if (event.key.toLowerCase() === 'f') void fullscreen();
-    if (
-      event.code === 'Space' &&
-      !(event.target instanceof HTMLButtonElement)
-    ) {
-      event.preventDefault();
-      pulse();
-    }
+  bindShortcuts(document, {
+    escape: () => panels.closeTopmost(),
+    hide: () => panels.setInterfaceHidden(!panels.interfaceHidden),
+    sound: () => void toggleSound(),
+    fullscreen: () => void fullscreen(),
+    pulse,
   });
 }

@@ -7,6 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Creature, type Filament } from '../simulation/creature';
 import { bellPoint } from '../simulation/math';
 import { log } from '../platform/logger';
+import { requestPngDownload, type CaptureResult } from '../platform/capture';
 import * as shaders from './shaders';
 import { OceanLife } from '../simulation/ocean';
 import { OceanRenderer } from './ocean';
@@ -538,12 +539,13 @@ export class OceanScene {
     this.controls.target.set(0, -1.05, 0);
     this.controls.update();
   }
-  capture(): void {
-    this.render();
-    const link = document.createElement('a');
-    link.download = 'pelagic-encounter.png';
-    link.href = this.canvas.toDataURL('image/png');
-    link.click();
+  capture(): CaptureResult {
+    try {
+      this.render();
+    } catch {
+      return { status: 'unavailable', reason: 'encode' };
+    }
+    return requestPngDownload(this.canvas, document);
   }
   dispose(): void {
     this.controls.dispose();
