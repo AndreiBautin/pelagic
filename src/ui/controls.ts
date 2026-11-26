@@ -1,6 +1,6 @@
 import { Creature } from '../simulation/creature';
 import { OceanScene } from '../render/scene';
-import { OceanAudio } from '../platform/audio';
+import { OceanAudio, type AudioState } from '../platform/audio';
 import { log } from '../platform/logger';
 export function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -205,19 +205,39 @@ export function connectControls(
     announce('View reset.');
   });
   const sound = element('sound');
+  let soundRequest = 0,
+    soundInFlight = 0;
+  const showSound = (state: AudioState): void => {
+    const on = state === 'on' || state === 'suspended';
+    sound.setAttribute('aria-pressed', String(on));
+    sound.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
+    sound.title =
+      state === 'unavailable' ? 'Sound unavailable · M to retry' : 'Sound · M';
+  };
+  const soundUnavailable = (): void => {
+    log('audio.unavailable');
+    announce('Sound is unavailable right now. The ocean continues silently.');
+  };
+  audio.onchange = (state) => {
+    showSound(state);
+    if (state === 'unavailable' && soundInFlight === 0) soundUnavailable();
+  };
   const toggleSound = async (): Promise<void> => {
+    const ticket = ++soundRequest;
+    soundInFlight++;
+    let state: AudioState;
     try {
-      const enabled = await audio.toggle();
-      sound.setAttribute('aria-pressed', String(enabled));
-      sound.setAttribute(
-        'aria-label',
-        enabled ? 'Turn sound off' : 'Turn sound on',
-      );
-      announce(enabled ? 'Sound on.' : 'Sound off.');
+      state = await audio.toggle();
     } catch {
-      log('audio.unavailable');
-      announce('Sound is unavailable in this browser.');
+      state = 'unavailable';
+    } finally {
+      soundInFlight--;
     }
+    if (ticket !== soundRequest) return;
+    showSound(state);
+    if (state === 'on') announce('Sound on.');
+    else if (state === 'off') announce('Sound off.');
+    else if (state === 'unavailable') soundUnavailable();
   };
   sound.addEventListener('click', () => {
     void toggleSound();
@@ -276,9 +296,5 @@ export function connectControls(
       event.preventDefault();
       pulse();
     }
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) audio.suspend();
-    else audio.resume();
   });
 }

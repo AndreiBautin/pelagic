@@ -5,7 +5,7 @@ import { AdaptiveQuality } from './simulation/quality';
 import { OceanLife } from './simulation/ocean';
 import { parseConfig } from './platform/config';
 import { log } from './platform/logger';
-import { OceanAudio } from './platform/audio';
+import { OceanAudio, bindAudioLifecycle } from './platform/audio';
 import { startFrames } from './platform/runtime';
 import { OceanScene } from './render/scene';
 import { connectControls, element, type Preferences } from './ui/controls';
@@ -100,18 +100,9 @@ try {
       setTimeout(() => element('hint').classList.add('faded'), 8000);
     }
   }, fail);
-  window.addEventListener(
-    'pagehide',
-    (event) => {
-      audio.suspend();
-      if (event.persisted) return;
-      stop();
-      scene.dispose();
-    },
-    { once: true },
-  );
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) audio.resume();
+  bindAudioLifecycle(audio, window, document, () => {
+    stop();
+    scene.dispose();
   });
 } catch {
   fail();

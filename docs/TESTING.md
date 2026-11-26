@@ -4,7 +4,7 @@
 
 ## Deliberately not tested automatically
 
-Pixel-perfect appearance, subjective beauty, and physical speaker output require visual/listening review. Unit tests do not pretend to establish those. There is no backend or persistence to mock. Different GPUs and physical mobile devices are not established by a desktop check.
+Pixel-perfect appearance, subjective beauty, and physical speaker output require visual/listening review. The audio fakes establish graph shape and lifecycle ordering only; they do not establish that a browser produces audible sound, honors autoplay policy, or restores from BFCache. Unit tests do not pretend to establish those. There is no backend or persistence to mock. Different GPUs and physical mobile devices are not established by a desktop check.
 
 ## Silent failures covered
 
@@ -15,6 +15,7 @@ Pixel-perfect appearance, subjective beauty, and physical speaker output require
 - Bell seam closure, literal crown/rim coordinates, and contraction bounds.
 - Adaptive resolution warm-up, sustained-load reduction, floor and recovery ceiling.
 - Total malformed configuration handling and structured logger filtering.
+- Audio lifecycle in `tests/audio.test.ts`, against structural fakes of the Web Audio nodes that record real schedule calls: no context before an explicit enable (visibility and page restoration never create one), the exact drone graph and pulse envelope, one context across toggles, bounded pending pulse nodes with idempotent release, constructor/graph/resume failures and device interruption reported as unavailable with retry, suspend/close rejections absorbed, late resumes after hide, toggle-off or disposal ignored, idempotent disposal, and BFCache versus final `pagehide` through `bindAudioLifecycle`.
 
 `scripts/check-boundaries.mjs` injects seven representative violations into ESLint's in-memory API; they must be rejected. This proves the restrictions on browser-free simulation, module direction, ambient time/randomness, persistence and direct logging actually fire.
 
