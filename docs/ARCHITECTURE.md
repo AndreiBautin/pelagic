@@ -1,5 +1,15 @@
 # Architecture
 
+## Portfolio return
+
+The header's Portfolio anchor returns in the same tab to the PELAGIC project
+scene (`#pelagic`). `src/ui/portfolio.ts` uses port 4357 only from this app's
+exact HTTP loopback origin on port 4392; other origins use the published
+portfolio. `main.ts` wires the href before renderer startup so graphics failures
+cannot remove the return path. Solo and Ocean share it; it neither toggles modes
+nor changes audio or simulation. URL tests cover local, hosted and lookalike
+origins. Native navigation/fullscreen acceptance is separate.
+
 Browser-only modules. `src/main.ts` composes platform, simulation, renderer and controls. The dependency direction is enforced by ESLint, with planted violations in `scripts/check-boundaries.mjs`.
 
 ## One interaction, end to end
