@@ -45,3 +45,7 @@ The Ocean button in `src/ui/controls.ts` calls `OceanScene.setEcosystem` in `src
 A feed interaction projects the pointer through `OceanScene.pointAt`, then `OceanLife.feed` validates and bounds pellets. The main frame loop advances life at fixed 1/60-second steps. Fish use separation, alignment, cohesion, food attraction and obstacle avoidance. Rays and secondary jellyfish wander with bounded steering. Randomness is injected; snapshots prevent fish update order from changing flock forces. Pellets sink, are consumed or expire. Population and object caps bound CPU work and allocation.
 
 The renderer batches fish bodies, tails, eyes and food with instancing. Rays use deforming wings; secondary jellyfish use parametric bells and animated filaments. Only the original jellyfish uses constrained Verlet appendages. Rocks use coordinate-based deformation so duplicated triangle vertices stay joined; seagrass, water and caustics use procedural shaders. This is an artistic tank, with no fluid solver, care economy or biological model. The bounded neighbor scan is quadratic; at 72 fish it favors clear behavior over a spatial index.
+
+The demo return is an unboxed chevron with a 44px hit area, keyboard focus ring,
+accessible project-specific label and a Back to portfolio tooltip. Hover adds a
+subtle glow; no persistent Portfolio text competes with the scene.
