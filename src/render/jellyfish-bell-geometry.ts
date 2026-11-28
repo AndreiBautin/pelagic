@@ -198,6 +198,26 @@ export interface OrganMesh {
   indices: number[];
 }
 
+/** Centreline of interradial gonad `g` (0..3) at `u` in [0, 1]. */
+export function gonadPath(
+  g: number,
+  u: number,
+  phase: number,
+  shape?: BellShape,
+): Vec3 {
+  const lobe = Math.PI / 4 + (g * Math.PI) / 2,
+    cx = Math.cos(lobe) * 0.3,
+    cz = Math.sin(lobe) * 0.3;
+  const phi = lobe + (u - 0.5) * 1.56 * Math.PI,
+    wobble = 1 + 0.06 * Math.sin(u * 9 + phase);
+  return underBell(
+    cx + Math.cos(phi) * 0.15 * wobble,
+    cz + Math.sin(phi) * 0.15 * wobble,
+    0.035,
+    shape,
+  );
+}
+
 /**
  * Four interradial horseshoe gonads lying under the crown, open toward the
  * centre, with ruffled pleated cross-sections.
@@ -210,20 +230,8 @@ export function addGonads(
   const segments = 120,
     sides = 18;
   for (let g = 0; g < 4; g++) {
-    const lobe = Math.PI / 4 + (g * Math.PI) / 2,
-      cx = Math.cos(lobe) * 0.3,
-      cz = Math.sin(lobe) * 0.3,
-      phase = phases[g] ?? 0;
-    const path = (u: number): Vec3 => {
-      const phi = lobe + (u - 0.5) * 1.56 * Math.PI,
-        wobble = 1 + 0.06 * Math.sin(u * 9 + phase);
-      return underBell(
-        cx + Math.cos(phi) * 0.15 * wobble,
-        cz + Math.sin(phi) * 0.15 * wobble,
-        0.035,
-        shape,
-      );
-    };
+    const phase = phases[g] ?? 0;
+    const path = (u: number): Vec3 => gonadPath(g, u, phase, shape);
     const start = mesh.positions.length / 3;
     for (let j = 0; j <= segments; j++) {
       const u = j / segments,

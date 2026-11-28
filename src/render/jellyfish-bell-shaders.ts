@@ -1,4 +1,6 @@
-// Authored shaders for the hero bell. Every material writes premultiplied
+// Authored tissue shaders for the hero bell, deliberately restrained under
+// the SPECTRAL BLOOM point cloud (jellyfish-bloom-shaders.ts), which now
+// carries the form. Every material writes premultiplied
 // light: rgb is emitted light, alpha is how much of what lies behind the
 // tissue it absorbs. Peaks stay well under 1 so the root's tone mapping and
 // bloom decide the final glow; nothing here is a white neon line.
@@ -91,9 +93,9 @@ export const exumbrellaFragment = /* glsl */ `
     vec3 light = body * d * (0.14 + 0.12 * wrap) * breath
       + uTint * d * forward * 0.22
       + uTint * groove * d * 0.05
-      + mix(uTint, vec3(0.75, 0.92, 1.0), 0.4) * wart * (0.1 + 0.08 * d)
+      + mix(uTint, vec3(0.66, 0.5, 1.0), 0.35) * wart * 0.025
       + uTint * d * (response(k) * 0.35 + beat(k) * 0.03);
-    gl_FragColor = vec4(light * uGlow, d * 0.26);
+    gl_FragColor = vec4(light * uGlow * 0.8, d * 0.15);
   }
 `;
 
@@ -161,11 +163,11 @@ export const subumbrellaFragment = /* glsl */ `
       * clamp(1.0 - fwidth(t * 260.0) * 0.4, 0.0, 1.0);
     float d = density(0.02, facing, 12.0);
 
-    vec3 light = canalColor * (line * energy * 0.7 + halo * energy * 0.1)
-      + mix(uTint, violet, 0.3) * (ringLine * 0.32 + ringHalo * 0.05) * (0.7 + 0.6 * beat(1.0) + response(1.0))
-      + mix(violet, uTint, 0.4) * gastric * 0.12 * (0.85 + 0.3 * swell)
+    vec3 light = canalColor * (line * energy * 0.14 + halo * energy * 0.035)
+      + mix(uTint, violet, 0.3) * (ringLine * 0.08 + ringHalo * 0.03) * (0.7 + 0.6 * beat(1.0) + response(1.0))
+      + mix(violet, uTint, 0.4) * gastric * 0.05 * (0.85 + 0.3 * swell)
       + uTint * (muscle * 0.02 + d * 0.025);
-    gl_FragColor = vec4(light * uGlow, d * 0.08 + line * 0.08);
+    gl_FragColor = vec4(light * uGlow, d * 0.06 + line * 0.015);
   }
 `;
 
@@ -209,8 +211,8 @@ export const skirtFragment = /* glsl */ `
     vec3 violet = vec3(0.56, 0.26, 1.0);
     vec3 color = mix(uTint, violet, 0.3 + 0.25 * sin(a * 3.0 + uTime * 0.2));
     float energy = 1.0 + beat(1.0) * 0.8 + response(1.0) * 1.5;
-    vec3 light = color * (d * 0.07 + flute * d * 0.035 + lip * 0.13 * energy);
-    gl_FragColor = vec4(light * inside * uGlow, d * 0.2 * inside);
+    vec3 light = color * (d * 0.07 + flute * d * 0.035 + lip * 0.06 * energy);
+    gl_FragColor = vec4(light * inside * uGlow, d * 0.12 * inside);
   }
 `;
 
@@ -267,11 +269,12 @@ export const organFragment = /* glsl */ `
         * (0.9 + 0.25 * squeeze()) + color * response(0.15) * 0.25;
       absorb = 0.1 * core;
     } else {
-      // Rhopalia: tiny warm lanterns in the marginal notches.
-      vec3 color = vec3(1.0, 0.78, 0.46);
-      light = color * (0.25 + 0.3 * core) * (0.8 + 0.2 * sin(uTime * 1.3 + vAlong * 40.0));
+      // Rhopalia: tiny pale lilac lanterns in the marginal notches.
+      vec3 color = vec3(0.78, 0.7, 0.95);
+      light = color * (0.06 + 0.08 * core) * (0.8 + 0.2 * sin(uTime * 1.3 + vAlong * 40.0));
       absorb = 0.3;
     }
-    gl_FragColor = vec4(light * uGlow, absorb);
+    // Subordinate to the particle cloud: a dim, mostly transparent glimpse.
+    gl_FragColor = vec4(light * uGlow * 0.4, absorb * 0.45);
   }
 `;

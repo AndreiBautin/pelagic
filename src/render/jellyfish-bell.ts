@@ -14,6 +14,7 @@ import {
   type OrganMesh,
 } from './jellyfish-bell-geometry';
 import * as bellShaders from './jellyfish-bell-shaders';
+import { createBloomPoints } from './jellyfish-bloom';
 
 export interface BellUniforms {
   uTime: { value: number };
@@ -23,18 +24,24 @@ export interface BellUniforms {
   uPixelRatio: { value: number };
 }
 
-/** Draw order inside the hero: lining, organs, skirt, then the outer lens. */
+/**
+ * Draw order inside the hero: lining, organs, skirt, the outer lens, then
+ * the additive SPECTRAL BLOOM cloud over all translucent tissue.
+ */
 export const BELL_RENDER_ORDER = {
   subumbrella: 3,
   organs: 4,
   skirt: 5,
   exumbrella: 6,
+  bloom: 7,
 } as const;
 
 /**
- * The hero jellyfish's umbrella: a thick lobed exumbrella lens, a canal-lined
- * subumbrella, a fluted lappet skirt and the inner anatomy (four horseshoe
- * gonads, the four-cornered manubrium and eight marginal sense organs).
+ * The hero jellyfish's umbrella in the SPECTRAL BLOOM style: a seeded cloud
+ * of soft luminous points (shell, mesoglea, canal skeleton, margin, skirt,
+ * dissolving specks and gonads) carries the form, over restrained
+ * translucent tissue: a lobed exumbrella lens, a faint canal-lined
+ * subumbrella, a fluted lappet skirt and subdued inner anatomy.
  *
  * All geometry is built once here; the owner adds `root` to the scene and
  * copies creature position and contraction scale onto it every frame. Time
@@ -160,6 +167,12 @@ export class JellyfishBell {
       material(bellShaders.bellVertex, bellShaders.exumbrellaFragment),
       BELL_RENDER_ORDER.exumbrella,
     ).name = 'exumbrella';
+
+    // Derived from the existing seed draw, so the caller's random sequence
+    // (and everything built after the bell) is unchanged.
+    const bloom = createBloomPoints(shared, seed.value, shape);
+    bloom.renderOrder = BELL_RENDER_ORDER.bloom;
+    this.root.add(bloom);
   }
 
   private surface(
