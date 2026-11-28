@@ -49,8 +49,8 @@ export const filamentLaceFragment = /* glsl */ `
     color = mix(color, rose, clamp(irid, 0.0, 1.0) * 0.28);
     // Threads stay hair-fine. Ribbons are the diffuse body of each oral arm.
     float thread = 0.012 + fresnel * 0.14;
-    float ribbon = 0.028 + fresnel * 0.42;
-    float sheer = 0.01 + fresnel * 0.18;
+    float ribbon = 0.018 + fresnel * 0.28;
+    float sheer = 0.008 + fresnel * 0.12;
     float body = thread;
     if (vKind > 1.5) body = ribbon;
     if (vKind > 2.5) body = sheer;
@@ -89,9 +89,11 @@ export const filamentSpectralVertex = /* glsl */ `
     vTravel = travel;
     vShade = shade;
     vOral = oral;
-    vGain = gain;
-    float distance = max(1.0, -viewPosition.z);
-    gl_PointSize = clamp(size * gain * uPixelRatio * 24.0 / distance, 0.0, 5.0);
+    float depth = max(1.0, -viewPosition.z);
+    float px = size * uPixelRatio * 24.0 / depth;
+    float minimum = max(1.2, 1.4 * uPixelRatio);
+    gl_PointSize = clamp(px, minimum, 5.0);
+    vGain = gain * min(1.0, px * px / (minimum * minimum));
   }
 `;
 
@@ -104,12 +106,12 @@ export const filamentSpectralFragment = /* glsl */ `
   varying float vTravel;
   void main() {
     float radius = length(gl_PointCoord - 0.5) * 2.0;
-    float body = exp(-radius * radius * 1.45);
-    if (body < 0.035 || vGain < 0.001) discard;
+    if (radius > 1.0 || vGain < 0.001) discard;
+    float body = exp(-radius * radius * 2.0) * (1.0 - radius * radius);
     vec3 violet = vec3(0.4, 0.26, 0.82);
     vec3 color = mix(uTint, violet, 0.18 + 0.22 * vShade);
     color = mix(color, vec3(0.5, 0.3, 0.58), vOral * 0.22);
-    float emission = body * (0.07 + 0.09 * vOral + vTravel * 0.5) * uGlow * vGain;
+    float emission = body * (0.4 + 0.04 * vOral + vTravel * 0.5) * uGlow * vGain;
     float alpha = body * (0.035 + 0.04 * vOral) * vGain;
     // Same premultiplied contract as the ribbons: rgb is light, alpha absorbs.
     gl_FragColor = vec4(clamp(color * emission, 0.0, 0.85), clamp(alpha, 0.0, 0.2));

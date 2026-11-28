@@ -570,13 +570,13 @@ export class JellyfishFilaments {
       this.oralNormals,
       time,
     );
-    this.fillMotes();
+    const gainsChanged = this.fillMotes();
     if (this.threadPositionAttr) this.threadPositionAttr.needsUpdate = true;
     if (this.threadNormalAttr) this.threadNormalAttr.needsUpdate = true;
     if (this.oralPositionAttr) this.oralPositionAttr.needsUpdate = true;
     if (this.oralNormalAttr) this.oralNormalAttr.needsUpdate = true;
     if (this.motePositionAttr) this.motePositionAttr.needsUpdate = true;
-    if (this.moteGainAttr) this.moteGainAttr.needsUpdate = true;
+    if (gainsChanged && this.moteGainAttr) this.moteGainAttr.needsUpdate = true;
   }
 
   private frame(filament: number, sample: number): Frame {
@@ -836,7 +836,8 @@ export class JellyfishFilaments {
     }
   }
 
-  private fillMotes(): void {
+  private fillMotes(): boolean {
+    let changed = false;
     const motes = this.plan.motes;
     const filaments = this.creature.filaments;
     for (let i = 0; i < motes.count; i++) {
@@ -852,6 +853,11 @@ export class JellyfishFilaments {
         sample < this.frameCapacity(index) &&
         isFiniteVec(from) &&
         isFiniteVec(to);
+      const gain = live ? (motes.gain[i] ?? 0) : 0;
+      if (this.moteGains[i] !== gain) {
+        this.moteGains[i] = gain;
+        changed = true;
+      }
       if (!live) {
         const home = filament
           ? this.fallback(filament.points)
@@ -859,7 +865,6 @@ export class JellyfishFilaments {
         this.motePositions[i * 3] = home.x;
         this.motePositions[i * 3 + 1] = home.y;
         this.motePositions[i * 3 + 2] = home.z;
-        this.moteGains[i] = 0;
         continue;
       }
       const mix = motes.mix[i] ?? 0;
@@ -878,7 +883,7 @@ export class JellyfishFilaments {
       this.motePositions[i * 3] = x + nx * normal + bx * lateral;
       this.motePositions[i * 3 + 1] = y + ny * normal + by * lateral;
       this.motePositions[i * 3 + 2] = z + nz * normal + bz * lateral;
-      this.moteGains[i] = motes.gain[i] ?? 0;
     }
+    return changed;
   }
 }

@@ -37,6 +37,7 @@ export class OceanScene {
     uPulseAge: { value: 100 },
     uTint: { value: new THREE.Color(0.12, 0.72, 0.94) },
     uPixelRatio: { value: 1 },
+    uViewportHeight: { value: 900 },
   };
   private readonly bell: JellyfishBell;
   private readonly filaments: JellyfishFilaments;
@@ -206,6 +207,7 @@ export class OceanScene {
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
     this.uniforms.uPixelRatio.value = ratio;
+    this.uniforms.uViewportHeight.value = height;
     this.camera.aspect = width / height;
     this.camera.fov = width / height < 0.8 ? 53 : 35;
     this.camera.updateProjectionMatrix();

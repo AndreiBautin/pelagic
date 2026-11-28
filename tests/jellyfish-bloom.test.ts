@@ -27,6 +27,7 @@ const uniforms = () => ({
   uPulseAge: { value: 100 },
   uTint: { value: new THREE.Color(0.12, 0.72, 1) },
   uPixelRatio: { value: 1 },
+  uViewportHeight: { value: 1080 },
 });
 const shape = { lobePhase: 0.21 };
 const cloud = buildBloomCloud(41.7, shape);
@@ -172,6 +173,7 @@ describe('SPECTRAL BLOOM in the bell', () => {
       'uPulseAge',
       'uTint',
       'uPixelRatio',
+      'uViewportHeight',
     ] as const)
       expect(material.uniforms[key]).toBe(owned[key]);
     expect(bloom!.renderOrder).toBe(BELL_RENDER_ORDER.bloom);

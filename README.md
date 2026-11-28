@@ -1,13 +1,14 @@
 # PELAGIC
 
-A fullscreen study of one luminous jellyfish: translucent layered anatomy,
-branching bioluminescence, elaborate oral arms and flowing simulated tentacles.
+A fullscreen study of one jellyfish woven from living light: a broad luminous
+particle bell, translucent tissue, flowing ribbon arms and simulated tentacles.
 No account, data collection or backend.
 
 [Meet PELAGIC](https://pelagic.andreibautin94.chatgpt.site/)
 
 Drag to orbit, scroll to inspect and click to pulse. Sixty-eight constrained
-appendages carry the detailed surfaces and light. Adaptive resolution,
+appendages carry the surfaces and traveling light. The bell has 20,000 seeded
+points, with another 12,224 motes following the physical appendages. Adaptive resolution,
 optional synthesized sound and PNG captures remain available. Light pulse
 or Space sends a ripple; F, M and H control fullscreen, sound and interface visibility.
 

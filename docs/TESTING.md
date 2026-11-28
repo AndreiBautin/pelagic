@@ -9,7 +9,9 @@ browser-free simulation and restrictions on ambient services actually fail.
 - `simulation.test.ts` checks fixed-step equivalence, contraction, literal bell
   landmarks, exact roots, finite state, bounded stretch, pulse timing and
   expiration, malformed input and catch-up limits. A dedicated 68-chain test
-  exercises the actual hero population through sustained current.
+  exercises the actual hero population through sustained current. The wider
+  Spectral Bloom hero is also checked through a complete contraction cycle:
+  world roots stay attached while x/z breadth changes both physics and rendering.
 - `jellyfish-bell.test.ts` checks deterministic geometry, the 64 marginal and
   four oral attachment coordinates against the real Creature, inner/outer
   tissue ordering, valid finite buffers and unit normals. Construction stays
@@ -21,6 +23,13 @@ browser-free simulation and restrictions on ambient services actually fail.
   These checks do not establish shader compilation or visual quality.
   The update reuses two distinct frame/orientation scratch records as well as
   the typed buffers; the claim is source-reviewed, not a measured GC guarantee.
+- `jellyfish-bloom.test.ts` protects the exact 20,000-point budget, deterministic
+  surface/interior sampling, finite normals, margin concentration, physical
+  surface agreement, owner-uniform sharing (including viewport height), bounded
+  draw count and the unchanged downstream seed sequence. Appendage tests also
+  protect chain-local particle positions, malformed-segment hiding/recovery and
+  avoiding gain uploads during ordinary motion. Pixel coverage and shader output
+  still require a GPU observation.
 - `entry.test.ts` keeps the portfolio color and stylesheet in the document
   head, retains the return link and prevents the removed creature-add controls
   or mode toggle from returning.

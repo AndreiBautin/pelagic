@@ -1,4 +1,53 @@
-# Current acceptance: single jellyfish, November 27
+# Current acceptance: Spectral Bloom, November 27
+
+The approved revision emphasizes a broader particulate silhouette over bright
+anatomical lines. Claude's verified bell commit `3364ad4` and Grok's verified
+appendage commit `2b08397` were integrated into the existing scene. The prior
+version remains on `preserve/pre-spectral-bloom-20261127` for comparison.
+The portfolio preview and all other apps are unchanged.
+
+The bell adds one additive draw with 20,000 seeded points across its shell,
+tissue depth, margin, skirt, canals and quiet organ haze. The appendages use
+12,224 seeded points following the actual physical chains, with asymmetric
+oral ribbons and finer marginal threads. The hero is 32% broader through its
+shared simulation scale; there is no separate render-only stretch.
+
+Root integration replaced the bell's assumed viewport height with a shared
+resize uniform, clamped a fractional-power falloff, softened circular arm
+splats, compensated minimum point size by area, balanced ribbon/particle light,
+and removed gain uploads during ordinary motion. Claude and Grok separately
+reviewed frozen integration trees. Their source reviews establish no GPU or
+beauty guarantee; the subpixel and viewport findings were addressed by root.
+
+## Native acceptance of this revision
+
+The existing left-monitor fullscreen Chrome tab was refreshed through native
+browser controls. The new WebGL bell and appendage shaders rendered, with the
+particle dome, transparent tissue and four flowing arms visible on the same
+dark field. Native observations exercised orbit, wheel zoom, Reset view,
+settings open/close, cyan and violet spectra, the gentle-motion control and
+Light pulse. The pulse visibly traveled to the lower arms. Two settings views
+reported `60 fps / 100% resolution`; this is the application's local readout,
+not a performance guarantee across hardware.
+
+The native pass prompted a further balance adjustment: the first arm particles
+were too faint against the bell. The final specks retain circular falloff and
+area compensation rather than relying on harsh subpixel dots. The completed
+frame is refreshed again after the final commit.
+
+Automated checks protect the expanded geometry, real roots, seed continuity,
+viewport uniform sharing, buffer reuse and malformed-chain visibility recovery.
+The integrated full gate passes 106 tests in 16 files, seven planted architecture
+violations and the production build. Actual rendering remains the evidence for
+GPU compilation and compositing; shader-string tests alone cannot establish it.
+
+Unperformed: mobile/touch, a physical portrait viewport, other GPUs, OS-level
+reduced-motion changes, pixel color measurement, physical audio and screenshot
+download. No public push or hosted deployment was performed. Native provider
+CLIs were used for implementation and frozen reviews; terminal placement is
+verified by DWM frame readback, not screenshots from the restricted UI inventory.
+
+## Earlier acceptance: anatomical single jellyfish
 
 The user rejected the multi-creature trial below. The active scene now renders
 only one new authored jellyfish: layered outer/inner tissue, branching canals,

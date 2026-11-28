@@ -22,6 +22,7 @@ export interface BellUniforms {
   uPulseAge: { value: number };
   uTint: { value: THREE.Color };
   uPixelRatio: { value: number };
+  uViewportHeight?: { value: number };
 }
 
 /**
@@ -64,6 +65,7 @@ export class JellyfishBell {
       uPulseAge: uniforms.uPulseAge,
       uTint: uniforms.uTint,
       uPixelRatio: uniforms.uPixelRatio,
+      uViewportHeight: uniforms.uViewportHeight ?? { value: 900 },
       uSeed: seed,
     };
     const material = (

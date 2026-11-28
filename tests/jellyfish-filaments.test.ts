@@ -195,6 +195,28 @@ describe('hero jellyfish filaments', () => {
     expect(maxY - minY).toBeGreaterThan(1);
   });
 
+  it('uploads mote gains only when a broken chain changes visibility', () => {
+    const creature = new Creature(seededRandom(4), 2);
+    const view = new JellyfishFilaments(creature, uniforms(), seededRandom(9));
+    const points = view.root.children.find(
+      (child) => child.type === 'Points',
+    ) as THREE.Points;
+    const gains = points.geometry.getAttribute('gain') as THREE.BufferAttribute;
+    const originalVersion = gains.version;
+    view.update(1);
+    expect(gains.version).toBe(originalVersion);
+    const point = creature.filaments[0]!.points[1]!;
+    const x = point.x;
+    point.x = NaN;
+    view.update(2);
+    expect(gains.version).toBe(originalVersion + 1);
+    point.x = x;
+    view.update(3);
+    expect(gains.version).toBe(originalVersion + 2);
+    view.update(4);
+    expect(gains.version).toBe(originalVersion + 2);
+  });
+
   it('repeats from the same seed and reuses its buffers', () => {
     const firstCreature = new Creature(seededRandom(4), 64);
     const secondCreature = new Creature(seededRandom(4), 64);

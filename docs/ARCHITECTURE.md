@@ -12,7 +12,8 @@ and planted violations enforce module direction and ambient-service rules.
    `ui/portfolio.ts` before renderer startup. Only exact HTTP loopback port 4392
    returns to port 4357; other origins use the published portfolio's #pelagic.
 2. `main.ts` parses settings through `platform/config.ts`, creates `Creature`
-   with a seeded random function and 64 marginal plus four oral chains, then
+   with a seeded random function, 64 marginal plus four oral chains, and a
+   hero breadth of 1.32, then
    creates `render/scene.ts`'s `OceanScene`. The historical class name remains;
    the active scene contains one organism, with no aquarium or companion life.
 3. `OceanScene` composes `render/jellyfish-bell.ts` and
@@ -20,6 +21,15 @@ and planted violations enforce module direction and ambient-service rules.
    pixel-ratio uniforms. The bell root follows the actual creature position
    and contraction. Filaments consume the constrained chains in world space;
    decorative folds and light do not replace their physical centerlines.
+   Breadth belongs to `Creature.scale`: the bell's world transform and the
+   physical anchor coordinates receive exactly the same width and contraction.
+   Historical creatures keep the default breadth of one.
+   `jellyfish-bloom-geometry.ts` samples 20,000 seeded bell points from those
+   same local surfaces and tissue depth. `jellyfish-bloom.ts` adds one additive
+   draw; its shaders use the shared simulation clock and pulse age, with no
+   second animation loop. Resize supplies CSS viewport height and pixel ratio
+   together for world-sized splats. Bell tissue remains a quieter transparent
+   layer beneath the particulate silhouette.
 4. `platform/runtime.ts` supplies frame deltas. `Creature.advance` performs
    fixed 1/90-second Verlet integration and six constraint sweeps per step,
    with a 100ms catch-up cap. Roots follow `Creature.anchor` exactly. The
@@ -27,6 +37,11 @@ and planted violations enforce module direction and ambient-service rules.
    restrained HDR bloom pass, Three.js OutputPass and display-space FXAA.
    Frame/orientation records are also reused, avoiding per-sample object churn.
    Hidden tabs stop work.
+   The appendage renderer also interpolates 12,224 seeded light motes along the
+   actual chain segments. Point splats use circular soft coverage and compensate
+   minimum pixel size by area; malformed segments are hidden with zero gain.
+   Gain buffers upload only when that visibility changes, while moving positions
+   continue to update in place.
 5. OrbitControls owns both left/right drag and wheel/pinch. `ui/input.ts`
    listens beside it without capturing pointers or preventing default. One
    still primary contact can pulse; drags, chords, a second contact, cancel,

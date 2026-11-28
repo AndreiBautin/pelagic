@@ -11,6 +11,7 @@ export const bloomVertex = /* glsl */ `
   uniform float uGlow;
   uniform float uPulseAge;
   uniform float uPixelRatio;
+  uniform float uViewportHeight;
   uniform vec3 uTint;
   uniform float uSeed;
   varying vec3 vLight;
@@ -58,7 +59,7 @@ export const bloomVertex = /* glsl */ `
     // luminous outline with a dimmer, deeper centre.
     vec3 n = normalize(normalMatrix * normal);
     float facing = abs(dot(n, normalize(-view.xyz)));
-    float limb = pow(1.0 - facing, 2.4);
+    float limb = pow(clamp(1.0 - facing, 0.0, 1.0), 2.4);
 
     float peak, size;
     if (layer < 0.5) { peak = 0.3 * (0.3 + 1.2 * limb); size = 0.016; }
@@ -84,7 +85,7 @@ export const bloomVertex = /* glsl */ `
     // Soft world-sized splats, a few larger motes. Sub-minimum splats are
     // enlarged but dimmed by area so distance never adds brightness.
     size *= 0.55 + 0.9 * r2 * r2;
-    float px = size * projectionMatrix[1][1] * 450.0 * uPixelRatio / max(0.5, -view.z);
+    float px = size * projectionMatrix[1][1] * 0.5 * uViewportHeight * uPixelRatio / max(0.5, -view.z);
     float minimum = 1.6 * uPixelRatio;
     gl_PointSize = clamp(px, minimum, 9.0 * uPixelRatio);
     float coverage = min(1.0, (px * px) / (minimum * minimum));
