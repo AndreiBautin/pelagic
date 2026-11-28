@@ -1,0 +1,75 @@
+import { vec, type Vec3 } from './math';
+
+export interface CompanionPose {
+  readonly species: 'manta' | 'hammerhead';
+  readonly position: Vec3;
+  readonly heading: Vec3;
+  readonly scale: number;
+  bank: number;
+}
+
+const pose = (
+  species: CompanionPose['species'],
+  scale: number,
+): CompanionPose => ({
+  species,
+  position: vec(),
+  heading: vec(0, 0, 1),
+  bank: 0,
+  scale,
+});
+
+/** Exactly two authored open-water paths; no tank bounds or population system. */
+export class OpenWater {
+  readonly manta = pose('manta', 0.58);
+  readonly hammerhead = pose('hammerhead', 0.78);
+  private readonly phase: number;
+  private readonly heightPhase: number;
+
+  constructor(random: () => number) {
+    this.phase = (random() - 0.5) * 0.12;
+    this.heightPhase = random() * Math.PI * 2;
+    this.sample(0, vec());
+  }
+
+  /** Absolute simulation time makes pose independent of render rate or pauses. */
+  sample(time: number, center: Vec3): boolean {
+    if (
+      !Number.isFinite(time) ||
+      time < 0 ||
+      !Number.isFinite(center.x) ||
+      !Number.isFinite(center.y) ||
+      !Number.isFinite(center.z)
+    )
+      return false;
+    const angle = time * 0.11 + this.phase;
+    this.place(this.manta, angle + Math.PI, 3.9, 3.0, 0.05, 0.3, center);
+    this.place(this.hammerhead, angle + 1.02, 4.7, 3.7, -1.65, 0.22, center);
+    return true;
+  }
+
+  private place(
+    animal: CompanionPose,
+    angle: number,
+    radiusX: number,
+    radiusZ: number,
+    level: number,
+    rise: number,
+    center: Vec3,
+  ): void {
+    const sin = Math.sin(angle);
+    const cos = Math.cos(angle);
+    animal.position.x = center.x + radiusX * cos;
+    animal.position.y =
+      center.y + level + rise * Math.sin(angle * 2 + this.heightPhase);
+    animal.position.z = center.z + radiusZ * sin;
+    const dx = -radiusX * sin;
+    const dy = rise * 2 * Math.cos(angle * 2 + this.heightPhase);
+    const dz = radiusZ * cos;
+    const length = Math.hypot(dx, dy, dz);
+    animal.heading.x = dx / length;
+    animal.heading.y = dy / length;
+    animal.heading.z = dz / length;
+    animal.bank = animal.species === 'manta' ? -0.13 + sin * 0.07 : -0.08;
+  }
+}
