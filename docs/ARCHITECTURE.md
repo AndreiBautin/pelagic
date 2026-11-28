@@ -11,6 +11,10 @@ and planted violations enforce module direction and ambient-service rules.
    stylesheet link. Navigation never waits for graphics. `src/main.ts` wires
    `ui/portfolio.ts` before renderer startup. Only exact HTTP loopback port 4392
    returns to port 4357; other origins use the published portfolio's #pelagic.
+   `ui/portfolio.ts` fades the scene for 220ms before an ordinary same-tab
+   return, navigating after a bounded 240ms. Modified clicks, downloads and
+   reduced motion keep native link behavior. Page-cache restoration clears
+   the departure state. The real href remains usable without this enhancement.
 2. `main.ts` parses settings through `platform/config.ts`, creates `Creature`
    with a seeded random function, 64 marginal plus four oral chains, and a
    hero breadth of 1.32, then

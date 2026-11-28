@@ -1,4 +1,4 @@
-import { portfolioHref } from './ui/portfolio';
+import { connectPortfolioReturn, portfolioHref } from './ui/portfolio';
 import { Creature } from './simulation/creature';
 import { seededRandom } from './simulation/math';
 import { AdaptiveQuality } from './simulation/quality';
@@ -16,9 +16,12 @@ const config = parseConfig(
   },
   log,
 );
-document
-  .querySelector<HTMLAnchorElement>('#portfolio-return')
-  ?.setAttribute('href', portfolioHref(window.location));
+const portfolioReturn =
+  document.querySelector<HTMLAnchorElement>('#portfolio-return');
+if (portfolioReturn) {
+  portfolioReturn.href = portfolioHref(window.location);
+  connectPortfolioReturn(portfolioReturn, window, document.body);
+}
 const status = element('status');
 let statusTimer: ReturnType<typeof setTimeout> | undefined;
 const announce = (message: string): void => {
