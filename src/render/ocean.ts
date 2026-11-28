@@ -384,7 +384,9 @@ export class OceanRenderer {
         side: THREE.DoubleSide,
         transparent: true,
         depthWrite: false,
-        blending: filament.oral ? THREE.NormalBlending : THREE.AdditiveBlending,
+        // The shared filament shader emits light with an end fade; both
+        // marginal threads and oral arms use the same additive composition.
+        blending: THREE.AdditiveBlending,
       }),
     );
     mesh.frustumCulled = false;

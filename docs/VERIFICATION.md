@@ -15,6 +15,11 @@ and wire edges are absent. This is a bounded open-water composition, not an
 unbounded world or a claim of biological realism. Fish and rays still use
 simple stylized meshes; only the main jellyfish has constrained appendages.
 
+The independent integration review found one visual composition mismatch:
+the shared filament shader expects additive light, while secondary oral arms
+still used normal blending. Those arms now use the same additive composition
+as the marginal threads and main creature. No blocking review findings remained.
+
 Add life showed `6 fish · 1 ray · 2 jellyfish` (including the main creature).
 Adding a jellyfish changed that to three without resetting the camera.
 Dragging on the canvas changed the viewing angle, scrolling changed the
