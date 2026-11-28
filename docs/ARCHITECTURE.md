@@ -6,7 +6,7 @@ The header's Portfolio anchor returns in the same tab to the PELAGIC project
 scene (`#pelagic`). `src/ui/portfolio.ts` uses port 4357 only from this app's
 exact HTTP loopback origin on port 4392; other origins use the published
 portfolio. `main.ts` wires the href before renderer startup so graphics failures
-cannot remove the return path. Solo and Ocean share it; it neither toggles modes
+cannot remove the return path. The continuous ocean uses it; it neither changes the view
 nor changes audio or simulation. URL tests cover local, hosted and lookalike
 origins. Native navigation/fullscreen acceptance is separate.
 
@@ -14,9 +14,24 @@ Browser-only modules. `src/main.ts` composes platform, simulation, renderer and 
 
 ## One interaction, end to end
 
-`index.html` loads `src/main.ts`. The composition root parses device settings through `src/platform/config.ts`, creates a `Creature` with seeded randomness, creates `OceanScene`, then connects `src/ui/controls.ts`.
+`index.html` paints the portfolio background before loading `src/main.ts`. The composition root parses device settings through `src/platform/config.ts`, creates a `Creature` with seeded randomness, creates `OceanScene`, sizes the viewport and calls `setEcosystem(true)` once before connecting `src/ui/controls.ts`. There is one opening scene, no mode control and no automatic camera orbit. The first successful render adds `body.ready`; `src/style.css` reveals the canvas over the matching background in 520ms, immediately with reduced motion.
 
-A click on the canvas enters `src/ui/input.ts`, which `controls.ts` binds beside OrbitControls without capturing pointers, preventing default or moving focus. `PointerGesture` owns one contact by `pointerId`: only a lone primary-button press that moves no more than 6 px completes a click. A second pointer, a nonprimary or chorded button, a drag, leaving the canvas, `pointercancel`, window blur or a hidden page forfeits the gesture; blur, cancel and hiding also release the attraction light. Pointer-ups from pointers it never saw go down are ignored. Hover still guides the light in solo mode. `OceanScene.pointAt` in `src/render/scene.ts` projects the pointer onto a camera-facing plane. `Creature.pulse` in `src/simulation/creature.ts` records a bounded ripple with an explicit simulation timestamp. `src/platform/runtime.ts` supplies animation-frame deltas; `Creature.advance` consumes them in fixed 1/90-second steps, with a 100 ms catch-up cap. When a spherical ripple reaches the moving body, the simulation records a response time. The renderer feeds its age into `src/render/shaders.ts`, where a bright band travels over the bell and down the tentacles. A screen-facing ring visualizes the expanding disturbance. Optional audio is handled separately by `src/platform/audio.ts`; see below.
+The stylesheet is linked in the head so styling does not wait for JavaScript.
+`render/backdrop.ts` solves the linear clear value for the existing ACES output.
+`OceanScene` also assigns it to `scene.background` so Three.js clears in the
+active HDR target, avoiding a screen-encoded clear being tone-mapped again.
+
+A click enters `src/ui/input.ts`, bound beside OrbitControls without capturing
+pointers or preventing default. `PointerGesture` accepts one primary contact
+moving no more than 6px. Drags, chords, secondary contacts, cancellation, blur
+and hiding forfeit the click. `OceanScene.pointAt` projects an accepted click
+onto a camera-facing plane, then `OceanLife.feed` validates and bounds food.
+Orbiting therefore never drops food. The Light pulse button and Space instead
+call `Creature.pulse`, which records a bounded ripple with explicit simulation
+time. `src/platform/runtime.ts` supplies deltas to fixed 1/90-second tentacle
+steps with a 100ms catch-up cap. Arrival at the body records a response time;
+`src/render/shaders.ts` receives its age to light the bell and appendages.
+Audio remains optional and gesture-initiated.
 
 Tentacles use damped Verlet integration, injected time, and six distance-constraint sweeps per step. Their roots follow the contracting bell exactly. `OceanScene.updateFilaments` creates tapered tube surfaces and ruffled central ribbons from those chains; curl on the broad oral arms is artistic surface animation layered over the simulated centerline. The bell is a parametric spherical cap with a scalloped margin, two translucent surfaces and visible internal anatomy. Canals, tissue detail and pulse bands are shader functions. Three.js provides WebGL resource management, orbit controls, HDR bloom and output tone mapping; the anatomy, shaders and simulation are authored here.
 
@@ -26,7 +41,13 @@ Tentacles use damped Verlet integration, injected time, and six distance-constra
 
 `src/ui/keyboard.ts` binds page shortcuts on `document`. Escape closes the topmost open panel (settings before Add to ocean), even from a slider or select. H, M and F act once per physical press: auto-repeat, IME composition and any Ctrl, Meta or Alt chord are left to the browser, as is every key typed into an input, select, textarea or contenteditable region. Space pulses only when focus is outside buttons and editables, and is prevented there (including repeats) so the page does not scroll; on a button it is left untouched so native activation clicks exactly once.
 
-`src/ui/panels.ts` owns the two nonmodal disclosures and the hidden-interface state. At most one panel is open; every transition keeps `aria-expanded` and the settings toggle label in step. Focus moves only when it would otherwise be left on something that just became hidden or inert: closing a panel that holds focus returns it to the panel's button (or to the mode button when Add to ocean itself is hidden), leaving the aquarium moves focus from the panel or its button to the mode button, and hiding the interface moves focus from the chrome or a panel to Show controls, then back to Hide interface. The header and footer chrome become `inert` while hidden so Tab cannot reach invisible controls. Focus on the canvas or elsewhere is never pulled by Escape, H or mode changes. There is no focus trap.
+`src/ui/panels.ts` owns Settings, Add life and hidden-interface state. At most
+one nonmodal disclosure is open; labels and `aria-expanded` stay synchronized.
+Closing a panel returns focus only if it held focus. H makes header/footer
+chrome inert, moving stranded focus to Show controls, then back to Hide
+interface when restored. Canvas focus is never stolen and there is no trap.
+The panel module retains its tested legacy visibility seam, but the current
+application enables Add life once and exposes no mode toggle.
 
 ## Image capture
 
@@ -38,13 +59,24 @@ Sound starts off. `OceanAudio` in `src/platform/audio.ts` creates its single `Au
 
 `bindAudioLifecycle`, called from `src/main.ts`, owns the page's audio listeners. `visibilitychange` and a persisted (BFCache) `pagehide` suspend the existing context; `pageshow` from the cache and becoming visible resume it only if sound was wanted. None of these can create a context. A final `pagehide` disposes the audio (stopping and disconnecting owned nodes and closing the context) and then stops the frame loop and renderer once. Cache restoration leaves the creature, aquarium and camera untouched.
 
-## Optional aquarium
+## Continuous ocean
 
-The Ocean button in `src/ui/controls.ts` calls `OceanScene.setEcosystem` in `src/render/scene.ts`. It seeds `OceanLife` from `src/simulation/ocean.ts` once and lazily creates `OceanRenderer` in `src/render/ocean.ts`. Returning to the jellyfish hides the tank and preserves its session state. The original creature remains the opening view.
+Startup calls `OceanScene.setEcosystem(true)` in `src/render/scene.ts`, seeds
+`OceanLife` from `src/simulation/ocean.ts` once and creates `OceanRenderer` in
+`src/render/ocean.ts`. The main jellyfish stays prominent alongside six fish,
+one ray and one secondary jellyfish. No tank enclosure is rendered. Add life
+uses the same bounded simulation and never resets the camera or toggles a mode.
+Reset ocean explicitly restores the starter population without resetting the view.
 
 A feed interaction projects the pointer through `OceanScene.pointAt`, then `OceanLife.feed` validates and bounds pellets. The main frame loop advances life at fixed 1/60-second steps. Fish use separation, alignment, cohesion, food attraction and obstacle avoidance. Rays and secondary jellyfish wander with bounded steering. Randomness is injected; snapshots prevent fish update order from changing flock forces. Pellets sink, are consumed or expire. Population and object caps bound CPU work and allocation.
 
-The renderer batches fish bodies, tails, eyes and food with instancing. Rays use deforming wings; secondary jellyfish use parametric bells and animated filaments. Only the original jellyfish uses constrained Verlet appendages. Rocks use coordinate-based deformation so duplicated triangle vertices stay joined; seagrass, water and caustics use procedural shaders. This is an artistic tank, with no fluid solver, care economy or biological model. The bounded neighbor scan is quadratic; at 72 fish it favors clear behavior over a spatial index.
+The renderer batches fish bodies, tails, eyes and food with instancing. Rays use
+deforming wings; secondary jellyfish use parametric bells and animated filaments.
+Only the main jellyfish uses constrained Verlet appendages. Legacy rock/plant
+APIs remain internal and are not seeded or offered by the current controls.
+This is a bounded artistic ocean scene, with no fluid solver, care economy or
+biological model. The bounded neighbor scan is quadratic; at 72 fish it favors
+clear behavior over a spatial index.
 
 The demo return is an unboxed chevron with a 44px hit area, keyboard focus ring,
 accessible project-specific label and a Back to portfolio tooltip. Hover adds a

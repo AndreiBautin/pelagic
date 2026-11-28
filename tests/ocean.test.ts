@@ -9,6 +9,10 @@ const create = () => {
 describe('ocean life', () => {
   it('seeds once and preserves visitor additions', () => {
     const ocean = create();
+    expect(ocean.animals.filter((a) => a.species === 'fish')).toHaveLength(6);
+    expect(ocean.animals.filter((a) => a.species === 'ray')).toHaveLength(1);
+    expect(ocean.animals.filter((a) => a.species === 'jelly')).toHaveLength(1);
+    expect(ocean.objects).toHaveLength(0);
     ocean.addAnimals('ray');
     const length = ocean.animals.length;
     ocean.seedIfEmpty();
@@ -67,7 +71,7 @@ describe('ocean life', () => {
     expect(ocean.time).toBeLessThan(0.11);
     ocean.addAnimals('fish', 20);
     ocean.resetOcean();
-    expect(ocean.animals).toHaveLength(26);
-    expect(ocean.objects).toHaveLength(13);
+    expect(ocean.animals).toHaveLength(8);
+    expect(ocean.objects).toHaveLength(0);
   });
 });

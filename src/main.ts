@@ -1,4 +1,3 @@
-import './style.css';
 import { portfolioHref } from './ui/portfolio';
 import { Creature } from './simulation/creature';
 import { seededRandom } from './simulation/math';
@@ -62,7 +61,8 @@ try {
     );
   resize();
   window.addEventListener('resize', resize);
-  scene.controls.autoRotate = !preferences.gentle;
+  scene.setEcosystem(true);
+  scene.controls.autoRotate = false;
   connectControls(scene, creature, audio, preferences, announce, resize);
   scene.canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();

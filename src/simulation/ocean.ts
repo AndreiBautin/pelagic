@@ -41,11 +41,9 @@ export class OceanLife {
   }
   seedIfEmpty(): void {
     if (this.animals.length || this.objects.length) return;
-    this.addAnimals('fish', 24);
+    this.addAnimals('fish', 6);
     this.addAnimals('ray', 1);
     this.addAnimals('jelly', 1);
-    for (let i = 0; i < 5; i++) this.addObject('rock');
-    for (let i = 0; i < 8; i++) this.addObject('plant');
   }
   resetOcean(): void {
     this.animals.length = 0;

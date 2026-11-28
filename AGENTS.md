@@ -7,4 +7,4 @@
 - Run `npm run verify` before reporting a release. Pre-push and CI run the same command. `git push --no-verify` is the documented emergency escape; it never substitutes for release verification.
 - Keep the creature visible on first load. Do not add setup, accounts, or a start screen.
 
-- Aquarium mode is optional and session-only. Keep the single jellyfish opening. Population caps live in simulation/ocean.ts; rendering consumes that state. Secondary jellyfish have shader filaments, not the original constrained chains.
+- Open directly into one continuous ocean scene: a prominent jellyfish, six fish, one ray and one secondary jellyfish. No solo/aquarium toggle, tank enclosure or automatic camera rotation. Population caps live in simulation/ocean.ts; rendering consumes that state. Additions are session-only and explicit reset restores the starter population. Secondary jellyfish have shader filaments, not the original constrained chains.

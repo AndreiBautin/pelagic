@@ -1,7 +1,7 @@
 :root {
   font-family: Arial, Helvetica, sans-serif;
   color: #d1e4e8;
-  background: #01070c;
+  background: #030907;
   font-synthesis: none;
   color-scheme: dark;
   --muted: #75949f;
@@ -63,7 +63,7 @@ a {
   touch-action: none;
   outline-offset: -5px;
   opacity: 0;
-  transition: opacity 1.2s;
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ready #ocean {
   opacity: 1;
@@ -72,11 +72,7 @@ a {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(
-    ellipse at 50% 40%,
-    transparent 25%,
-    rgba(0, 4, 9, 0.38) 100%
-  );
+  background: none;
 }
 .chrome {
   transition:
@@ -636,5 +632,117 @@ legend {
   }
   .brand span {
     letter-spacing: 0.2em;
+  }
+}
+
+/* One ocean, with the same unboxed scene actions as the portfolio. */
+.masthead {
+  top: max(16px, env(safe-area-inset-top));
+  left: 36px;
+}
+.identity {
+  gap: 6px;
+}
+.brand svg {
+  display: none;
+}
+.brand span {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.29em;
+}
+.footer {
+  left: 5vw;
+  right: 5vw;
+  bottom: max(68px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
+  align-items: start;
+}
+.interaction {
+  display: contents;
+}
+.interaction p {
+  position: absolute;
+  left: 0;
+  bottom: 62px;
+  text-align: left;
+}
+.footer button {
+  position: static;
+  display: block;
+  transform: none;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 18px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--muted);
+  text-align: left;
+  text-transform: uppercase;
+  font:
+    500 13px ui-monospace,
+    'Cascadia Mono',
+    Menlo,
+    monospace;
+  letter-spacing: 0.07em;
+  white-space: normal;
+}
+.footer button:hover,
+.footer button[aria-expanded='true'] {
+  color: var(--accent);
+  border-top-color: var(--accent);
+}
+.footer .pulse-symbol,
+.footer .key {
+  display: none;
+}
+.ocean-panel {
+  left: 5vw;
+  top: auto;
+  bottom: 146px;
+  max-height: calc(100svh - 260px);
+  overflow: auto;
+}
+@media (max-width: 600px) {
+  .masthead {
+    left: 22px;
+    right: 18px;
+  }
+  .footer {
+    left: 25px;
+    right: 25px;
+    bottom: 73px;
+    gap: 16px;
+  }
+  .footer button {
+    padding-top: 10px;
+    font-size: 11px;
+  }
+  .interaction p {
+    display: none;
+  }
+  .ocean-panel {
+    left: 25px;
+    bottom: 138px;
+  }
+}
+@media (max-height: 640px) {
+  .footer {
+    bottom: 40px;
+  }
+  .ocean-panel {
+    top: 90px;
+    bottom: 100px;
+    max-height: none;
+  }
+  .interaction p {
+    display: none;
   }
 }

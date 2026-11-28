@@ -8,6 +8,19 @@ Pixel-perfect appearance, subjective beauty, and physical speaker output require
 
 ## Silent failures covered
 
+- Entry markup keeps the portfolio background before modules load, links the
+  stylesheet in the head rather than injecting it through JavaScript, retains
+  the portfolio return and exposes no mode switch or rock/plant controls.
+- The starter-population test now asserts six fish, one ray, one companion
+  jellyfish and no props; repeated seeding preserves additions and explicit
+  reset restores those counts. The main jellyfish is rendered separately.
+- Supporting jellyfish geometry tests check finite buffers, closed bell seams,
+  tapered filaments and bounded allocations. These are structural checks, not
+  evidence of subjective visual quality or GLSL compilation.
+- The backdrop test checks the inverse tone curve against Three.js' ACES fit.
+  It does not exercise the compositor. Native acceptance caught a render-target
+  clear mismatch that those pure math checks could not detect.
+
 - Equal simulated state after two seconds at 30 versus 60 render frames per second.
 - Exact tentacle roots, finite state, and bounded segment stretch after thirty seconds of strong current and attraction.
 - Delayed light arrival, exactly one response, bounded ripple allocation and expiration.
@@ -25,3 +38,9 @@ Pixel-perfect appearance, subjective beauty, and physical speaker output require
 Desktop Chrome visual review has confirmed rendered shaders, color switching, glow changes, a pulse response and camera orbit. The settings display approximately 60 fps at 100% render resolution on the current desktop. This is an observation, not a cross-device performance guarantee.
 
 Aquarium tests in `tests/ocean.test.ts` cover fixed-step equivalence at different frame rates, starter population idempotence, allocation limits, malformed feeding input, food consumption and expiry, finite bounded movement under strong current, catch-up limits and explicit reset. Rendering and animal appearance require native browser review; unit tests cannot establish transparency quality or cross-device performance.
+
+The aquarium wording above describes retained test seams from the earlier
+two-mode UI. The current page always uses the continuous ocean. The same
+pointer and panel guards remain in use; no mode-switch control is exposed.
+
+See [current native acceptance](VERIFICATION.md) for the November 27 revision.

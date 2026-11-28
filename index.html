@@ -3,24 +3,42 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#020b12" />
+    <meta name="theme-color" content="#030907" />
     <meta
       name="description"
-      content="Interactive ocean life. Meet a luminous jellyfish, then build a small aquarium with schooling fish, rays, plants, rocks and feeding."
+      content="An open-water encounter with luminous jellyfish, schooling fish and rays. Orbit the scene and add ocean life."
     />
     <title>PELAGIC | Interactive Ocean Life</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #030907;
+        color-scheme: dark;
+      }
+    </style>
   </head>
   <body>
     <main id="app">
       <canvas
         id="ocean"
-        aria-label="Interactive bioluminescent jellyfish. Move to attract, click to send a light pulse, or drag to orbit."
+        aria-label="Interactive ocean life. Drag to orbit, scroll to zoom, click to feed fish, or use Add life to add creatures."
         tabindex="0"
       ></canvas>
       <div class="vignette" aria-hidden="true"></div>
       <header class="chrome masthead">
         <div class="identity">
+          <a
+            id="portfolio-return"
+            class="portfolio-return"
+            href="https://andreibautin.github.io/#pelagic"
+            aria-label="Return to PELAGIC in the portfolio"
+            title="Back to portfolio"
+          ></a>
           <a class="brand" href="./" aria-label="PELAGIC home"
             ><svg viewBox="0 0 32 40" fill="none" aria-hidden="true">
               <path d="M3 20C3 2 29 2 29 20C22 24 10 24 3 20Z" />
@@ -29,23 +47,8 @@
               /></svg
             ><span>PELAGIC</span></a
           >
-          <a
-            id="portfolio-return"
-            class="portfolio-return"
-            href="https://andreibautin.github.io/#pelagic"
-            aria-label="Return to PELAGIC in the portfolio"
-            title="Back to portfolio"
-          ></a>
         </div>
         <nav class="toolbar" aria-label="Scene controls">
-          <button
-            id="ocean-mode"
-            class="mode-button"
-            aria-label="Explore the ocean ecosystem"
-            aria-pressed="false"
-          >
-            Ocean
-          </button>
           <button
             id="sound"
             class="icon-button"
@@ -139,18 +142,18 @@
           class="ocean-add"
           aria-expanded="false"
           aria-controls="ocean-panel"
-          hidden
         >
-          Add to ocean
+          Add life
         </button>
         <div class="interaction">
           <p id="hint">
-            Move to attract <span>·</span> Click to pulse <span>·</span> Drag to
-            orbit
+            Drag to orbit <span>·</span> Scroll to zoom <span>·</span> Click to
+            feed
           </p>
           <button id="pulse" class="pulse-button">
             <span class="pulse-symbol" aria-hidden="true"></span
-            ><span id="pulse-label">Pulse</span><span class="key">SPACE</span>
+            ><span id="pulse-label">Light pulse</span
+            ><span class="key">SPACE</span>
           </button>
         </div>
         <button id="hide" class="quiet-button" aria-label="Hide interface">
@@ -160,20 +163,18 @@
       <aside
         id="ocean-panel"
         class="panel ocean-panel"
-        aria-label="Add to ocean"
+        aria-label="Add life"
         hidden
       >
         <div class="panel-heading">
-          <h2>Add to ocean</h2>
+          <h2>Add life</h2>
           <button id="ocean-close" aria-label="Close ocean controls">×</button>
         </div>
         <div class="ocean-options">
           <button data-add="fish">Schooling fish <span>+6</span></button
           ><button data-add="ray">Manta ray <span>+1</span></button
           ><button data-add="jelly">Jellyfish <span>+1</span></button
-          ><button data-add="food">Food</button
-          ><button data-add="rock">Rock</button
-          ><button data-add="plant">Seagrass</button>
+          ><button data-add="food">Food</button>
         </div>
         <p id="ocean-stats" class="ocean-stats"></p>
         <button id="ocean-reset" class="ocean-reset">Reset ocean</button>

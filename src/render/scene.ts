@@ -94,6 +94,15 @@ export class OceanScene {
     this.renderer.setClearColor(
       new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace),
     );
+    // RenderPass clears before renderer.render updates the target's colour
+    // space. A scene background clears again in the active linear HDR target,
+    // so the display-encoded canvas clear is never tone-mapped a second time.
+    this.scene.background = new THREE.Color().setRGB(
+      r,
+      g,
+      b,
+      THREE.LinearSRGBColorSpace,
+    );
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = EXPOSURE;
     this.renderer.debug.onShaderError = () => {

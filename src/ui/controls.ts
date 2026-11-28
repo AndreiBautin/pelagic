@@ -23,15 +23,14 @@ export function connectControls(
   announce: (message: string) => void,
   resize: () => void,
 ): void {
-  const canvas = scene.canvas,
-    mode = element<HTMLButtonElement>('ocean-mode');
+  const canvas = scene.canvas;
   const panels = bindPanels(
     {
       settings: element('settings'),
       settingsToggle: element('settings-toggle'),
       settingsClose: element('settings-close'),
       settingsFirst: element('glow'),
-      mode,
+      mode: element('ocean-add'),
       oceanAdd: element('ocean-add'),
       oceanPanel: element('ocean-panel'),
       oceanClose: element('ocean-close'),
@@ -41,30 +40,7 @@ export function connectControls(
     },
     document,
   );
-  mode.addEventListener('click', () => {
-    scene.setEcosystem(!scene.ecosystem);
-    const active = scene.ecosystem;
-    canvas.setAttribute(
-      'aria-label',
-      active
-        ? 'Interactive aquarium. Click to feed the fish, drag to orbit, or use Add to ocean to add animals and objects.'
-        : 'Interactive bioluminescent jellyfish. Move to attract, click to send a light pulse, or drag to orbit.',
-    );
-    mode.textContent = active ? 'Jellyfish' : 'Ocean';
-    mode.setAttribute('aria-pressed', String(active));
-    mode.setAttribute(
-      'aria-label',
-      active ? 'Return to the jellyfish' : 'Explore the ocean ecosystem',
-    );
-    panels.setMode(active);
-    element('pulse-label').textContent = active ? 'Feed' : 'Pulse';
-    const hint = element('hint');
-    hint.textContent = active
-      ? 'Click to feed · Drag to orbit'
-      : 'Move to attract · Click to pulse · Drag to orbit';
-    hint.classList.remove('faded');
-    setTimeout(() => hint.classList.add('faded'), 8000);
-  });
+  panels.setMode(true);
   for (const button of document.querySelectorAll<HTMLButtonElement>(
     '[data-add]',
   ))
@@ -73,8 +49,6 @@ export function connectControls(
       let added = 0;
       if (kind === 'fish' || kind === 'ray' || kind === 'jelly')
         added = scene.ocean.addAnimals(kind);
-      if (kind === 'rock' || kind === 'plant')
-        added = scene.ocean.addObject(kind) ? 1 : 0;
       if (kind === 'food') added = scene.ocean.feed({ x: 0, y: 2.3, z: 0 });
       if (!added) announce('The ocean is full for this item.');
     });
@@ -83,10 +57,6 @@ export function connectControls(
     announce('Ocean reset.');
   });
   const pulse = (): void => {
-    if (scene.ecosystem) {
-      scene.ocean.feed({ x: 0, y: 2.3, z: 0 });
-      return;
-    }
     if (
       creature.pulse(creature.attracted ? creature.target : creature.position)
     ) {
@@ -140,13 +110,13 @@ export function connectControls(
   motion.checked = preferences.gentle;
   motion.addEventListener('change', () => {
     preferences.gentle = motion.checked;
-    scene.controls.autoRotate = !motion.checked;
+    scene.controls.autoRotate = false;
   });
   bindCapture(element('capture'), scene, announce);
   element('reset').addEventListener('click', () => {
     creature.attracted = false;
     scene.resetCamera();
-    scene.controls.autoRotate = !preferences.gentle;
+    scene.controls.autoRotate = false;
     announce('View reset.');
   });
   const sound = element('sound');
