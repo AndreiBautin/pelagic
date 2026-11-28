@@ -5,7 +5,7 @@ import { log } from '../platform/logger';
 import { bindCanvasInput } from './input';
 import { bindCapture } from './capture';
 import { bindShortcuts } from './keyboard';
-import { bindPanels } from './panels';
+import { bindSettings } from './settings';
 export function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
   if (!found) throw new Error(`Missing element ${id}`);
@@ -24,38 +24,18 @@ export function connectControls(
   resize: () => void,
 ): void {
   const canvas = scene.canvas;
-  const panels = bindPanels(
+  const panels = bindSettings(
     {
       settings: element('settings'),
-      settingsToggle: element('settings-toggle'),
-      settingsClose: element('settings-close'),
-      settingsFirst: element('glow'),
-      mode: element('ocean-add'),
-      oceanAdd: element('ocean-add'),
-      oceanPanel: element('ocean-panel'),
-      oceanClose: element('ocean-close'),
+      toggle: element('settings-toggle'),
+      close: element('settings-close'),
+      first: element('glow'),
       hide: element('hide'),
       show: element('show'),
       chrome: [...document.querySelectorAll<HTMLElement>('.chrome')],
     },
     document,
   );
-  panels.setMode(true);
-  for (const button of document.querySelectorAll<HTMLButtonElement>(
-    '[data-add]',
-  ))
-    button.addEventListener('click', () => {
-      const kind = button.dataset.add;
-      let added = 0;
-      if (kind === 'fish' || kind === 'ray' || kind === 'jelly')
-        added = scene.ocean.addAnimals(kind);
-      if (kind === 'food') added = scene.ocean.feed({ x: 0, y: 2.3, z: 0 });
-      if (!added) announce('The ocean is full for this item.');
-    });
-  element('ocean-reset').addEventListener('click', () => {
-    scene.ocean.resetOcean();
-    announce('Ocean reset.');
-  });
   const pulse = (): void => {
     if (
       creature.pulse(creature.attracted ? creature.target : creature.position)

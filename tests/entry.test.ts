@@ -13,10 +13,10 @@ test('the first document paint uses the portfolio background before modules', ()
   );
 });
 
-test('entry offers one ocean and an immediately available portfolio return', () => {
+test('entry offers only the jellyfish and an immediately available portfolio return', () => {
   expect(html).not.toContain('id="ocean-mode"');
   expect(html).toContain('href="https://andreibautin.github.io/#pelagic"');
-  expect(html).not.toMatch(/data-add="(?:rock|plant)"/);
-  for (const kind of ['fish', 'ray', 'jelly'])
-    expect(html).toContain(`data-add="${kind}"`);
+  expect(html).not.toContain('data-add=');
+  expect(html).not.toContain('id="ocean-add"');
+  expect(html).toContain('id="reset"');
 });

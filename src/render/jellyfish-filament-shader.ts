@@ -39,7 +39,7 @@ export const filamentLaceFragment = /* glsl */ `
   varying vec3 vView;
   void main() {
     float facing = abs(dot(normalize(vNormal), normalize(vView)));
-    float fresnel = pow(1.0 - facing, 1.65);
+    float fresnel = pow(max(1.0 - facing, 0.0), 1.65);
     float travel = exp(-pow((vAlong - (uPulseAge - 0.22) * 0.58) * 9.0, 2.0));
     travel *= step(0.12, uPulseAge) * step(uPulseAge, 2.7);
     float nodule = pow(0.5 + 0.5 * sin(vAlong * 11.0 + vStrand * 0.7), 2.4);
@@ -60,11 +60,13 @@ export const filamentLaceFragment = /* glsl */ `
     if (vKind > 3.5) body = frill;
     float vein = exp(-pow(vLane * 2.4, 2.0));
     float membrane = mix(1.0, 0.45 + 0.55 * fresnel, vein);
-    float tip = smoothstep(1.0, 0.86, vAlong) * smoothstep(0.0, 0.025, vAlong);
+    float tip = (1.0 - smoothstep(0.86, 1.0, vAlong)) * smoothstep(0.0, 0.025, vAlong);
     float alpha = membrane * tip * mix(0.2, 0.34, fresnel);
     if (vKind > 0.5 && vKind < 1.5) alpha *= 0.45;
     if (vKind > 2.5 && vKind < 3.5) alpha *= 0.55;
-    gl_FragColor = vec4(color * (body + travel * 1.15) * uGlow, clamp(alpha, 0.0, 0.48));
+    // Premultiplied emission preserves luminous folds while alpha controls
+    // absorption; tip and membrane still bound the emitted light itself.
+    gl_FragColor = vec4(color * (body + travel * 1.15) * uGlow * membrane * tip, clamp(alpha, 0.0, 0.48));
   }
 `;
 

@@ -189,7 +189,7 @@ export const particleVertex = /* glsl */ `
     vec4 view=modelViewMatrix*vec4(p,1.0);
     gl_Position=projectionMatrix*view;
     gl_PointSize=clamp(aSize*uPixelRatio*20.0/max(1.0,-view.z),1.0,4.0);
-    vAlpha=(0.05+aPhase*0.2)*smoothstep(26.0,4.0,-view.z)*smoothstep(1.2,3.0,-view.z);
+    vAlpha=(0.05+aPhase*0.2)*(1.0-smoothstep(4.0,26.0,-view.z))*smoothstep(1.2,3.0,-view.z);
   }
 `;
 export const particleFragment = /* glsl */ `

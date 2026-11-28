@@ -1,13 +1,14 @@
 # PELAGIC
 
-Interactive ocean life. One fullscreen open-water scene with luminous jellyfish,
-a small school of fish and a ray. No account, data collection, or backend.
+A fullscreen study of one luminous jellyfish: translucent layered anatomy,
+branching bioluminescence, elaborate oral arms and flowing simulated tentacles.
+No account, data collection or backend.
 
 [Meet PELAGIC](https://pelagic.andreibautin94.chatgpt.site/)
 
-Drag to orbit, scroll to zoom, click to feed fish and use Add life to grow the
-scene. Forty simulated appendages, translucent anatomy, traveling light,
-adaptive resolution, optional synthesized sound and PNG captures. Light pulse
+Drag to orbit, scroll to inspect and click to pulse. Sixty-eight constrained
+appendages carry the detailed surfaces and light. Adaptive resolution,
+optional synthesized sound and PNG captures remain available. Light pulse
 or Space sends a ripple; F, M and H control fullscreen, sound and interface visibility.
 
 Double-click `start-app.bat` (Node 22+). It installs dependencies, checks port 4392, starts the app, waits for readiness, and opens http://127.0.0.1:4392.
@@ -18,8 +19,6 @@ Strict TypeScript + Three.js/WebGL 2 + Vite. Three.js manages GPU resources and 
 
 [Architecture](docs/ARCHITECTURE.md) · [Tests and limits](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md) · [Interview guide](docs/INTERVIEW_GUIDE.md)
 
-The scene opens with the main jellyfish, six fish, one ray and a supporting
-jellyfish. Add life changes that same scene without changing the camera.
-There is no aquarium enclosure or mode switch. Additions last for this session;
-Reset ocean restores the starter population. This is a bounded artistic scene,
-not an unbounded ocean simulation. The local design correction is not deployed.
+The user rejected the multi-creature composition. The active scene contains
+only the jellyfish; the older ocean modules remain isolated in source with
+their tests. The local visual revision has not been deployed to the hosted link.

@@ -85,7 +85,7 @@ export const exumbrellaFragment = /* glsl */ `
     vec2 jitter = vec2(hash21(id), hash21(id + 17.3)) - 0.5;
     float present = step(0.58, hash21(id + 3.1));
     float aa = clamp(1.0 - fwidth(cell.y) * 2.5, 0.0, 1.0);
-    float wart = present * smoothstep(0.22, 0.06, length(f - jitter * 0.55))
+    float wart = present * (1.0 - smoothstep(0.06, 0.22, length(f - jitter * 0.55)))
       * smoothstep(0.15, 0.7, k) * aa;
     float breath = 0.9 + 0.22 * squeeze();
     vec3 light = body * d * (0.14 + 0.12 * wrap) * breath
@@ -244,7 +244,7 @@ export const organFragment = /* glsl */ `
     if (!gl_FrontFacing) n = -n;
     float facing = abs(dot(n, normalize(vView)));
     float core = pow(facing, 0.8);
-    float edge = pow(1.0 - facing, 2.2);
+    float edge = pow(max(1.0 - facing, 0.0), 2.2);
     vec3 light;
     float absorb;
     if (vPart < 0.5) {
@@ -253,7 +253,7 @@ export const organFragment = /* glsl */ `
       vec3 color = mix(mix(violet, rose, 0.3 + 0.3 * sin(vAlong * 9.0)), uTint, 0.18);
       float pleat = pow(0.5 + 0.5 * sin(vAlong * 140.0 + vAround * 2.0), 3.0);
       vec2 g = vec2(vAlong * 210.0, vAround * 3.0);
-      float grain = step(0.72, hash21(floor(g))) * smoothstep(0.45, 0.1, length(fract(g) - 0.5))
+      float grain = step(0.72, hash21(floor(g))) * (1.0 - smoothstep(0.1, 0.45, length(fract(g) - 0.5)))
         * clamp(1.0 - fwidth(g.x) * 2.0, 0.0, 1.0);
       float swell = 0.85 + 0.3 * pow(0.5 + 0.5 * sin(uTime * 0.55 - vAlong * 3.0), 2.0);
       light = color * (0.05 + 0.2 * core + 0.16 * pleat * core + 0.1 * edge + 0.12 * grain) * swell

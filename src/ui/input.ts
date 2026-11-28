@@ -99,8 +99,8 @@ export class PointerGesture {
 
 /** The slice of OceanScene the canvas input needs. */
 export interface InputScene {
-  readonly ecosystem: boolean;
-  readonly ocean: { feed(point: Vec3): number };
+  readonly ecosystem?: boolean;
+  readonly ocean?: { feed(point: Vec3): number };
   readonly controls: { autoRotate: boolean };
   pointAt(clientX: number, clientY: number): Vec3;
   setLight(point: Vec3, visible: boolean): void;
@@ -161,7 +161,7 @@ export function bindCanvasInput(
         const e = sample(event);
         if (!gesture.up(e)) return;
         const point = scene.pointAt(e.clientX, e.clientY);
-        if (scene.ecosystem) scene.ocean.feed(point);
+        if (scene.ecosystem && scene.ocean) scene.ocean.feed(point);
         else {
           creature.attract(point);
           pulse();

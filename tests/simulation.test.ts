@@ -9,6 +9,22 @@ import {
 import { AdaptiveQuality } from '../src/simulation/quality';
 const create = () => new Creature(seededRandom(42), 8);
 describe('creature simulation', () => {
+  it('keeps the 68-chain hero finite and attached through sustained motion', () => {
+    const creature = new Creature(seededRandom(70421), 64);
+    creature.current = 1.2;
+    for (let i = 0; i < 240; i++) creature.advance(1 / 60);
+    expect(creature.filaments).toHaveLength(68);
+    for (const filament of creature.filaments) {
+      expect(
+        distance(
+          filament.points[0]!,
+          creature.anchor(filament.angle, filament.oral),
+        ),
+      ).toBeLessThan(1e-8);
+      for (const point of filament.points)
+        expect([point.x, point.y, point.z].every(Number.isFinite)).toBe(true);
+    }
+  });
   it('produces identical state at different render rates', () => {
     const a = create(),
       b = create();

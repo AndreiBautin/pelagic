@@ -355,9 +355,11 @@ export class JellyfishFilaments {
           uTint: uniforms.uTint,
         },
         transparent: true,
+        premultipliedAlpha: true,
         depthWrite: false,
         side: THREE.DoubleSide,
       });
+      material.forceSinglePass = true;
       const surface = new THREE.Mesh(geometry, material);
       surface.frustumCulled = false;
       this.root.add(surface);

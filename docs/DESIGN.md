@@ -1,25 +1,27 @@
 # The encounter
 
-November 27: one continuous open-water scene with a prominent luminous jellyfish,
-six schooling fish, one ray and a supporting jellyfish. No aquarium enclosure,
-mode button or camera jump. Visitors orbit, zoom and use Add life in the same
-scene, within explicit population caps. No default rocks or seagrass.
+November 27 correction: the user rejected the multi-creature scene and asked
+for all visual effort to go into one exceptional jellyfish, substantially
+beyond the portfolio preview. Remove fish, rays, companions and Add life from
+the active composition. Preserve the older ocean implementation in source.
 
-Delicate translucent anatomy, radial detail and trailing filaments take their
-direction from the portfolio's jellyfish silhouette. The main creature keeps
-forty constrained appendages; secondary creatures use procedural filaments.
+Use organic layered translucent anatomy, branching canals, delicate marginal
+frills and elaborate lace-like oral arms. Avoid a uniformly glowing wireframe
+umbrella, a white neon rim, smooth twisted strips and opaque plastic tissue.
+The new modules carry detailed surfaces on 64 marginal and four oral chains.
 The boot and rendered backdrop match the portfolio's dark #030907. The first
 render reveals the scene with a short fade; reduced motion removes the fade.
 The portfolio return stays available before graphics start.
 
-Drag to orbit, wheel/pinch to zoom and click the water to feed. Light pulse or
+Drag to orbit, wheel/pinch to inspect and click to send light. Light pulse or
 Space sends a ripple through the main jellyfish. F toggles fullscreen, M sound
-and H interface visibility. Add life and Settings are nonmodal disclosures.
+and H interface visibility. Settings is a nonmodal disclosure.
 Sound starts off. Reduced motion starts gentle animation. The camera never
 orbits automatically, including after Reset view.
 
-## Session limits
+## Visual acceptance
 
-Additions last for the session. Reset ocean explicitly restores the starter
-population; opening and closing controls preserves additions and camera state.
-This is an artistic bounded scene, not an unbounded ocean or biological model.
+Judge the actual renderer at default framing and close orbit angles. Unit
+tests establish finite geometry and physical anchors, not beauty. Keep bloom
+restrained enough to retain color and surface detail. This is an artistic
+organism rather than a species reconstruction or a biological simulation.

@@ -2,7 +2,6 @@ import { portfolioHref } from './ui/portfolio';
 import { Creature } from './simulation/creature';
 import { seededRandom } from './simulation/math';
 import { AdaptiveQuality } from './simulation/quality';
-import { OceanLife } from './simulation/ocean';
 import { parseConfig } from './platform/config';
 import { log } from './platform/logger';
 import { OceanAudio, bindAudioLifecycle } from './platform/audio';
@@ -35,13 +34,16 @@ const fail = (): void => {
 };
 element('reload').addEventListener('click', () => window.location.reload());
 try {
-  const creature = new Creature(seededRandom(70421));
+  const creature = new Creature(seededRandom(70421), 64);
+  creature.current = 0.75;
+  // A bounded physical warm-up opens with flowing chains instead of a
+  // perfectly straight initialization curtain. No wall-clock time is read.
+  for (let i = 0; i < 120; i++) creature.advance(1 / 60);
   const scene = new OceanScene(
     element<HTMLCanvasElement>('ocean'),
     creature,
     seededRandom(8311),
     config.pixelRatio,
-    new OceanLife(seededRandom(11042)),
   );
   const audio = new OceanAudio();
   const preferences: Preferences = {
@@ -61,7 +63,6 @@ try {
     );
   resize();
   window.addEventListener('resize', resize);
-  scene.setEcosystem(true);
   scene.controls.autoRotate = false;
   connectControls(scene, creature, audio, preferences, announce, resize);
   scene.canvas.addEventListener('webglcontextlost', (event) => {
@@ -76,22 +77,12 @@ try {
     frameTime = 0;
   const stop = startFrames((seconds, milliseconds) => {
     creature.advance(seconds * (preferences.gentle ? 0.3 : 1));
-    if (scene.ecosystem) {
-      scene.ocean.current = creature.current;
-      scene.ocean.advance(seconds * (preferences.gentle ? 0.3 : 1));
-    }
     if (preferences.quality === 'auto' && quality.sample(milliseconds))
       resize();
     scene.render();
     frameCount++;
     frameTime += milliseconds;
     if (frameTime > 1000) {
-      if (scene.ecosystem) {
-        const count = (kind: 'fish' | 'ray' | 'jelly'): number =>
-          scene.ocean.animals.filter((a) => a.species === kind).length;
-        element('ocean-stats').textContent =
-          `${count('fish')} fish · ${count('ray')} ${count('ray') === 1 ? 'ray' : 'rays'} · ${count('jelly') + 1} jellyfish`;
-      }
       element('performance').textContent =
         `${Math.round((frameCount * 1000) / frameTime)} fps · ${Math.round(scene.renderer.getPixelRatio() * 100)}% resolution`;
       frameCount = 0;

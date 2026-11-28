@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#030907" />
     <meta
       name="description"
-      content="An open-water encounter with luminous jellyfish, schooling fish and rays. Orbit the scene and add ocean life."
+      content="A luminous jellyfish in extraordinary detail. Explore translucent anatomy, flowing lace-like arms and living bioluminescence."
     />
     <title>PELAGIC | Interactive Ocean Life</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -26,7 +26,7 @@
     <main id="app">
       <canvas
         id="ocean"
-        aria-label="Interactive ocean life. Drag to orbit, scroll to zoom, click to feed fish, or use Add life to add creatures."
+        aria-label="Interactive jellyfish. Drag to orbit, scroll to inspect its anatomy, move to guide and click to send a light pulse."
         tabindex="0"
       ></canvas>
       <div class="vignette" aria-hidden="true"></div>
@@ -94,9 +94,9 @@
         ><input id="glow" type="range" min="40" max="180" value="100" />
         <label class="range-label" for="current"
           >Water current<output id="current-value" for="current"
-            >Gentle</output
+            >Flowing</output
           ></label
-        ><input id="current" type="range" min="0" max="100" value="30" />
+        ><input id="current" type="range" min="0" max="100" value="50" />
         <fieldset>
           <legend>Light spectrum</legend>
           <div class="swatches">
@@ -131,24 +131,15 @@
           ><input id="motion" type="checkbox" />Gentle motion</label
         >
         <div class="panel-actions">
-          <button id="capture">Save image</button
-          ><button id="reset">Reset view</button>
+          <button id="capture">Save image</button>
         </div>
         <p id="performance" class="performance"></p>
       </aside>
       <footer class="chrome footer">
-        <button
-          id="ocean-add"
-          class="ocean-add"
-          aria-expanded="false"
-          aria-controls="ocean-panel"
-        >
-          Add life
-        </button>
         <div class="interaction">
           <p id="hint">
-            Drag to orbit <span>·</span> Scroll to zoom <span>·</span> Click to
-            feed
+            Drag to orbit <span>·</span> Scroll to inspect <span>·</span> Click
+            to pulse
           </p>
           <button id="pulse" class="pulse-button">
             <span class="pulse-symbol" aria-hidden="true"></span
@@ -156,29 +147,11 @@
             ><span class="key">SPACE</span>
           </button>
         </div>
+        <button id="reset">Reset view</button>
         <button id="hide" class="quiet-button" aria-label="Hide interface">
           Hide interface <span class="key">H</span>
         </button>
       </footer>
-      <aside
-        id="ocean-panel"
-        class="panel ocean-panel"
-        aria-label="Add life"
-        hidden
-      >
-        <div class="panel-heading">
-          <h2>Add life</h2>
-          <button id="ocean-close" aria-label="Close ocean controls">×</button>
-        </div>
-        <div class="ocean-options">
-          <button data-add="fish">Schooling fish <span>+6</span></button
-          ><button data-add="ray">Manta ray <span>+1</span></button
-          ><button data-add="jelly">Jellyfish <span>+1</span></button
-          ><button data-add="food">Food</button>
-        </div>
-        <p id="ocean-stats" class="ocean-stats"></p>
-        <button id="ocean-reset" class="ocean-reset">Reset ocean</button>
-      </aside>
       <button id="show" class="show-button" hidden>
         Show controls <span class="key">H</span>
       </button>
