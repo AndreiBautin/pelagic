@@ -54,12 +54,12 @@ export function openWaterFraming(aspect: number): {
   scale: number;
 } {
   const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 9;
-  const fov = ratio < 0.8 ? 53 : 35;
+  const fov = ratio < 0.8 ? 58 : 42;
   const scale = Math.max(
     1,
     Math.min(
       3,
-      ((1.65 / ratio) * Math.tan((35 * Math.PI) / 360)) /
+      ((1.8 / ratio) * Math.tan((42 * Math.PI) / 360)) /
         Math.tan((fov * Math.PI) / 360),
     ),
   );

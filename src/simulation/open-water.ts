@@ -21,8 +21,8 @@ const pose = (
 
 /** Exactly two authored open-water paths; no tank bounds or population system. */
 export class OpenWater {
-  readonly manta = pose('manta', 0.58);
-  readonly hammerhead = pose('hammerhead', 0.78);
+  readonly manta = pose('manta', 1.05);
+  readonly hammerhead = pose('hammerhead', 1.45);
   private readonly phase: number;
   private readonly heightPhase: number;
 
@@ -42,9 +42,9 @@ export class OpenWater {
       !Number.isFinite(center.z)
     )
       return false;
-    const angle = time * 0.11 + this.phase;
-    this.place(this.manta, angle + Math.PI, 4.2, 3.7, 0.05, 0.3, center);
-    this.place(this.hammerhead, angle + 0.65, 4.7, 3.7, -1.65, 0.22, center);
+    const angle = time * 0.09 + this.phase;
+    this.place(this.manta, angle + Math.PI, 5.5, 5.1, 0.05, 0.3, center);
+    this.place(this.hammerhead, angle + 0.65, 6.5, 5.4, -1.65, 0.22, center);
     return true;
   }
 

@@ -6,10 +6,34 @@ import {
   type Swimmer,
 } from '../src/render/open-water';
 import { OpenWater } from '../src/simulation/open-water';
-import { seededRandom, vec } from '../src/simulation/math';
+import { seededRandom, vec, bellPoint } from '../src/simulation/math';
 import { MANTA } from '../src/render/manta-geometry';
+import { buildHammerhead } from '../src/render/hammerhead-geometry';
+import { Creature } from '../src/simulation/creature';
 
 describe('open-water composition', () => {
+  it('gives each companion a main dimension at least as large as the jellyfish', () => {
+    const life = new OpenWater(seededRandom(47));
+    const jelly = new Creature(seededRandom(70421), 64, 1.32);
+    let bottom = Infinity;
+    for (const filament of jelly.filaments)
+      for (const point of filament.points) bottom = Math.min(bottom, point.y);
+    const top = jelly.position.y + bellPoint(0, 0).y * jelly.scale.y;
+    const height = top - bottom;
+    expect(MANTA.halfSpan * 2 * 0.98 * life.manta.scale).toBeGreaterThanOrEqual(
+      height,
+    );
+    const geometry = buildHammerhead(seededRandom(47));
+    let nose = -Infinity;
+    let tail = Infinity;
+    for (let i = 2; i < geometry.positions.length; i += 3) {
+      nose = Math.max(nose, geometry.positions[i]!);
+      tail = Math.min(tail, geometry.positions[i]!);
+    }
+    expect((nose - tail) * life.hammerhead.scale).toBeGreaterThanOrEqual(
+      height,
+    );
+  });
   it('keeps both animals upright and the full manta wing outside the luminous rim', () => {
     const manta: Swimmer = { root: new THREE.Group(), update: () => {} };
     const shark: Swimmer = { root: new THREE.Group(), update: () => {} };
@@ -87,7 +111,7 @@ describe('open-water composition', () => {
       const camera = new THREE.PerspectiveCamera(framing.fov, aspect, 0.1, 70);
       camera.position.z = 14.8 * framing.scale;
       camera.updateMatrixWorld();
-      for (const x of [-7.4, 7.4]) {
+      for (const x of [-9.7, 9.7]) {
         const projected = new THREE.Vector3(x, 0, 0).project(camera);
         expect(Math.abs(projected.x)).toBeLessThan(1);
       }

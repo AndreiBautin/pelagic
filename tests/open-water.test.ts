@@ -15,10 +15,10 @@ describe('the selected open-water companions', () => {
       expect(life.hammerhead.heading).toBe(sharkHeading);
       expect(
         distance(life.manta.position, life.hammerhead.position),
-      ).toBeGreaterThan(4);
+      ).toBeGreaterThan(8);
       for (const animal of [life.manta, life.hammerhead]) {
-        expect(distance(animal.position, center)).toBeGreaterThan(2.9);
-        expect(distance(animal.position, center)).toBeLessThan(5.3);
+        expect(distance(animal.position, center)).toBeGreaterThan(5);
+        expect(distance(animal.position, center)).toBeLessThan(7.2);
         expect(
           Math.hypot(animal.heading.x, animal.heading.y, animal.heading.z),
         ).toBeCloseTo(1, 12);
