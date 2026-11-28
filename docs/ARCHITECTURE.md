@@ -55,6 +55,17 @@ and planted violations enforce module direction and ambient-service rules.
    only local wings/tail; they never change their root transforms or run a loop.
    Three isolated seeded streams keep each model's construction and path phase
    independent of the other model's buffer/detail changes.
+   The manta now carries 36,000 seeded points sampled by
+   `manta-spectral-geometry.ts` through its real disc thickness and appendages.
+   `manta-spectral-shaders.ts` shares the tissue's wing and tail deformation
+   chunks, so the light stays attached. Four draws contain 62,497 vertices.
+   `hammerhead-spectral.ts` samples 32,000 barycentric points from the actual
+   triangles and replays them against the articulated mesh in reused buffers.
+   Its two draws combine faint absorbing tissue and additive light. Both use
+   world scale, projection, viewport height and pixel ratio for point sizing.
+   The adapter applies scales 1.05 and 1.45 respectively, expanded separated
+   paths and aspect-aware framing. These main dimensions match/exceed the
+   jellyfish's rest height; apparent size still changes with depth and pose.
 5. OrbitControls owns both left/right drag and wheel/pinch. `ui/input.ts`
    listens beside it without capturing pointers or preventing default. One
    still primary contact can pulse; drags, chords, a second contact, cancel,

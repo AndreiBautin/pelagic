@@ -22,6 +22,12 @@ browser-free simulation and restrictions on ambient services actually fail.
   stable head versus sweeping tail, curved/tapered fin tips and noncoplanar
   fin thickness, and reused GPU buffers. Model tests establish
   structural invariants; they do not establish recognition or beauty.
+  `manta-spectral.test.ts` additionally checks the 36,000-point layer budgets,
+  actual skin/interior attachment, bounds, normals, seeded individuality,
+  shared deformation chunks, uniform identity and retained buffers. The shark
+  checks cover its 32,000 sampled points and stable animated replay. The
+  composition test compares both enlarged main dimensions with the actual
+  jellyfish rest height, alongside full-loop clearance and camera coverage.
 
 - `simulation.test.ts` checks fixed-step equivalence, contraction, literal bell
   landmarks, exact roots, finite state, bounded stretch, pulse timing and

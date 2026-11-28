@@ -77,6 +77,8 @@ export const hammerheadFragment = /* glsl */ `
     color += vec3(0.15, 0.45, 0.52) * pulse * 0.05 * uGlow;
     float alpha = 0.055 + fresnel * 0.03;
     if (vPart > 0.5 && vPart < 1.5) alpha = 0.14;
-    gl_FragColor = vec4(clamp(color, 0.0, 0.4), clamp(alpha, 0.0, 0.16));
+    // Faint absorbing tissue supports the particle volume; it must not add a
+    // solid emissive plate when several fin surfaces overlap.
+    gl_FragColor = vec4(clamp(color, 0.0, 0.4) * alpha * 0.55, clamp(alpha, 0.0, 0.16));
   }
 `;

@@ -28,10 +28,15 @@ aquarium, enclosure, floor, mode switch or Add life controls. Both companions
 open immediately and remain in the same orbitable space.
 
 The manta has broad flexing wings and a graceful glide; the hammerhead has a
-recognizable cephalofoil, swept fins and lateral tail movement. Quiet sculptural
-surfaces and controlled edge light keep them distinct from the luminous jelly.
+recognizable cephalofoil, swept fins and lateral tail movement. The latest user
+revision makes both larger, matching or exceeding the jellyfish's main size,
+and gives all three the same Spectral Bloom language: dense luminous cyan,
+turquoise and lilac particles, coherent traveling light, and faint translucent
+tissue. The initial opaque petrol/slate companion bodies with sparse speckles
+are superseded. Preserve each animal's silhouette and motion rather than
+turning the scene into uniform dots, white outlines or opaque glowing plastic.
 Path tangents determine heading, with gentle banking. Deterministic offset
-paths stay separated around the jellyfish, without hard walls or teleporting
+paths accommodate the larger bodies around the jellyfish, without hard walls or teleporting
 resets. This is authored animation, not a marine ecosystem or collision solver.
 Reset view changes only the camera. Gentle motion slows the shared clock.
 

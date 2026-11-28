@@ -1,7 +1,7 @@
 # PELAGIC
 
-A fullscreen open-water scene: a jellyfish woven from living light, a gliding
-manta ray and a hammerhead with a lateral tail stroke. One continuous space,
+A fullscreen open-water scene with three luminous particle animals: a flowing
+jellyfish, a broad gliding manta ray and a hammerhead with a lateral tail stroke. One continuous space,
 with no aquarium or population controls.
 No account, data collection or backend.
 

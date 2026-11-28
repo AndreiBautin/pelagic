@@ -32,8 +32,8 @@ export const hammerheadCloudVertex = /* glsl */ `
   void main() {
     vec4 view = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * view;
-    vec3 normal = normalize(normalMatrix * normal);
-    float facing = abs(dot(normal, normalize(-view.xyz)));
+    vec3 viewNormal = normalize(normalMatrix * normal);
+    float facing = abs(dot(viewNormal, normalize(-view.xyz)));
     float limb = pow(clamp(1.0 - facing, 0.0, 1.0), 2.2);
     float hue = fract(aSeed * 7.13);
     vec3 turquoise = vec3(0.12, 0.78, 0.7);
@@ -41,7 +41,7 @@ export const hammerheadCloudVertex = /* glsl */ `
     vec3 color = mix(turquoise, lilac, hue);
     color = mix(color, uTint, 0.16);
     float fin = step(2.5, aPart);
-    float peak = mix(0.18, 0.32, fin) * (0.42 + 0.55 * limb);
+    float peak = mix(0.32, 0.26, fin) * (0.42 + 0.55 * limb);
     float pulseDelta = (aFlex - uPulseAge * 0.55) * 7.0;
     float pulse = exp(-pulseDelta * pulseDelta);
     pulse *= step(0.05, uPulseAge) * step(uPulseAge, 2.2);
@@ -100,7 +100,7 @@ export function planSpectral(
     const area = areaOf(positions, a, b, c);
     const fin = part[a]! > 2.5 || part[b]! > 2.5 || part[c]! > 2.5;
     const head = (bindZ[a]! + bindZ[b]! + bindZ[c]!) / 3 > 0.5 && !fin;
-    const weight = area * (fin ? 3.4 : head ? 1.75 : 1);
+    const weight = area * (fin ? 1.7 : head ? 1.6 : 1);
     weights[t] = weight;
     total += weight;
   }

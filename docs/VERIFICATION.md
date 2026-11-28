@@ -1,4 +1,36 @@
-# Current acceptance: manta and hammerhead in open water, November 27
+# Current acceptance: enlarged spectral companions, November 27
+
+The latest request supersedes the initial opaque companion materials below.
+The manta is approximately 81% larger and the hammerhead 86% larger than that
+initial pass, with respective world scales 1.05 and 1.45. Main dimensions now
+match/exceed the actual jellyfish rest height; depth and pose affect their
+screen size. Wider paths and aspect-aware framing accompany the enlargement.
+The previous version is preserved on
+`preserve/open-water-before-spectral-companions`.
+
+Claude's verified `a34ce7c` supplies 36,000 manta particles through the actual
+disc/tail/head surfaces and volume, with shared GPU deformation and faint
+translucent tissue. Grok's verified `4631065` supplies 32,000 hammerhead
+particles replaying the actual articulated triangles. Root integrated both,
+fixed a GLSL normal-attribute shadowing bug confirmed by Grok's frozen review,
+and calibrated shark tissue and particle density in native Chrome. Reducing
+unattenuated skin emission removed bright overlapping fin plates; shifting
+sampling and light toward the body balanced its silhouette.
+
+Integrated `npm run verify` passed: strict typecheck, zero-warning lint,
+formatting, seven planted architecture probes, 139 tests across 22 files and
+the production Vite build. No dependencies were added.
+
+The existing fullscreen Chrome tab was refreshed. Actual WebGL showed all
+three animals in the same particulate/translucent language, enlarged shark
+silhouette, manta wing motion and shark tail motion. Settings reported
+60 fps at 100% resolution with both dense clouds active. This is one desktop
+observation, not a device benchmark. The portfolio preview is unchanged.
+Native camera-reset behavior, mobile/touch, other GPUs, physical audio and
+downloads remain unchecked in this revision. Transparent tissue sorting is
+approximate; these are authored artistic creatures, not a marine simulator.
+
+# Historical acceptance: initial companions in open water, November 27
 
 The user explicitly chose one manta ray and one hammerhead to accompany the
 approved Spectral Bloom jellyfish in the same scene. The new composition has
