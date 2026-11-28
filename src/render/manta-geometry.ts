@@ -36,7 +36,6 @@ export const MANTA_RESOLUTION = {
   eye: { bands: 10, sides: 16 },
   fin: { along: 20, height: 8 },
   tail: { along: 150, sides: 8 },
-  sparkles: 1600,
 } as const;
 
 /** Seeded individuality; zero/unit values give the reference animal. */
@@ -241,7 +240,7 @@ export function buildDisc(shape: MantaShape = REFERENCE_SHAPE): MeshData {
 }
 
 /** Frame-based tube/blade sweep helper. */
-interface Sweep {
+export interface Sweep {
   center: (u: number) => Vec3;
   /** Cross-section offset in the (side, up) frame for (u, angle). */
   section: (u: number, angle: number) => { a: number; b: number };
@@ -262,20 +261,7 @@ function sweep(
 ): void {
   const base = out.p.length / 3,
     cols = around + 1;
-  const pointAt = (u: number, angle: number): Vec3 => {
-    const c = sw.center(u),
-      t = norm(
-        sub(sw.center(Math.min(1, u + 1e-3)), sw.center(Math.max(0, u - 1e-3))),
-      );
-    const up = norm(cross(sw.side, t)),
-      side = norm(cross(t, up));
-    const { a, b } = sw.section(u, angle);
-    return vec(
-      c.x + side.x * a + up.x * b,
-      c.y + side.y * a + up.y * b,
-      c.z + side.z * a + up.z * b,
-    );
-  };
+  const pointAt = (u: number, angle: number): Vec3 => sweepPoint(sw, u, angle);
   for (let j = 0; j <= along; j++) {
     const u = j / along;
     for (let k = 0; k <= around; k++) {
@@ -315,6 +301,27 @@ function sweep(
     }
 }
 
+/** Point on a swept surface at (u, angle); `scale` shrinks the section. */
+export function sweepPoint(
+  sw: Sweep,
+  u: number,
+  angle: number,
+  scale = 1,
+): Vec3 {
+  const c = sw.center(u),
+    t = norm(
+      sub(sw.center(Math.min(1, u + 1e-3)), sw.center(Math.max(0, u - 1e-3))),
+    );
+  const up = norm(cross(sw.side, t)),
+    side = norm(cross(t, up));
+  const { a, b } = sw.section(u, angle);
+  return vec(
+    c.x + (side.x * a + up.x * b) * scale,
+    c.y + (side.y * a + up.y * b) * scale,
+    c.z + (side.z * a + up.z * b) * scale,
+  );
+}
+
 /** Disc surface point above/below a planar (x, z): dorsal or ventral. */
 export function discAt(
   x: number,
@@ -329,6 +336,54 @@ export function discAt(
   return discPoint(x / H, dorsal ? theta : TAU - theta, shape);
 }
 
+/** Cephalic lobe surface: a paddle rolled into a horn, curling inward. */
+export function lobeSweep(
+  side: number,
+  shape: MantaShape = REFERENCE_SHAPE,
+): Sweep {
+  const curl = 0.5 + shape.lobeCurl;
+  const base = vec(side * 0.3, -0.02, MANTA.headZ - 0.3);
+  const tip = vec(side * 0.23, -0.12, MANTA.lobeZ);
+  return {
+    center: (u) =>
+      vec(
+        base.x + (tip.x - base.x) * u - side * 0.03 * Math.sin(Math.PI * u),
+        base.y + (tip.y - base.y) * u * u + 0.02 * Math.sin(Math.PI * u),
+        base.z + (tip.z - base.z) * u,
+      ),
+    section: (u, angle) => {
+      // Closed at both ends: grows out of the head, rounds off at the tip.
+      const grow = Math.sin((Math.PI / 2) * Math.min(1, u / 0.3)),
+        taper = grow * Math.sqrt(Math.max(0, 1 - u ** 4));
+      const w = 0.085 * taper * (0.8 + 0.2 * u),
+        t = 0.022 * taper;
+      const c = Math.cos(angle),
+        s = Math.sin(angle);
+      // A vertical paddle (width along y) rolled into a C whose hollow
+      // faces the mouth (thickness along x).
+      return {
+        a: w * c,
+        b: side * (t * s - curl * 0.035 * c * c * taper),
+      };
+    },
+    side: vec(0, 1, 0),
+  };
+}
+
+/** Eye ellipsoid centre (radii EYE_RADII) set into the side of the head. */
+export function eyeCenter(
+  side: number,
+  shape: MantaShape = REFERENCE_SHAPE,
+): Vec3 {
+  const surfacePoint = discAt(side * 0.43, MANTA.headZ - 0.17, true, shape);
+  return vec(
+    surfacePoint.x + side * 0.004,
+    surfacePoint.y - 0.022,
+    surfacePoint.z,
+  );
+}
+export const EYE_RADII = vec(0.034, 0.03, 0.038);
+
 /** Paired cephalic lobes, both eyes and the dorsal fin in one mesh. */
 export function buildDetail(shape: MantaShape = REFERENCE_SHAPE): MeshData {
   const out = {
@@ -339,47 +394,15 @@ export function buildDetail(shape: MantaShape = REFERENCE_SHAPE): MeshData {
   };
   const { lobe, eye, fin } = MANTA_RESOLUTION;
   for (const side of [1, -1]) {
-    // Cephalic lobe: a flattened paddle rolled into a horn, curling inward.
-    const curl = 0.5 + shape.lobeCurl;
-    const base = vec(side * 0.3, -0.02, MANTA.headZ - 0.3);
-    const tip = vec(side * 0.23, -0.12, MANTA.lobeZ);
     sweep(
-      {
-        center: (u) =>
-          vec(
-            base.x + (tip.x - base.x) * u - side * 0.03 * Math.sin(Math.PI * u),
-            base.y + (tip.y - base.y) * u * u + 0.02 * Math.sin(Math.PI * u),
-            base.z + (tip.z - base.z) * u,
-          ),
-        section: (u, angle) => {
-          // Closed at both ends: grows out of the head, rounds off at the tip.
-          const grow = Math.sin((Math.PI / 2) * Math.min(1, u / 0.3)),
-            taper = grow * Math.sqrt(Math.max(0, 1 - u ** 4));
-          const w = 0.085 * taper * (0.8 + 0.2 * u),
-            t = 0.022 * taper;
-          const c = Math.cos(angle),
-            s = Math.sin(angle);
-          // A vertical paddle (width along y) rolled into a C whose hollow
-          // faces the mouth (thickness along x).
-          return {
-            a: w * c,
-            b: side * (t * s - curl * 0.035 * c * c * taper),
-          };
-        },
-        side: vec(0, 1, 0),
-      },
+      lobeSweep(side, shape),
       lobe.along,
       lobe.around,
       MANTA_PART.lobe,
       out,
     );
     // Eye: a small glossy dome set into the side of the head.
-    const surfacePoint = discAt(side * 0.43, MANTA.headZ - 0.17, true, shape);
-    const center = vec(
-      surfacePoint.x + side * 0.004,
-      surfacePoint.y - 0.022,
-      surfacePoint.z,
-    );
+    const center = eyeCenter(side, shape);
     const start = out.p.length / 3;
     for (let j = 0; j <= eye.bands; j++)
       for (let k = 0; k <= eye.sides; k++) {
@@ -406,40 +429,38 @@ export function buildDetail(shape: MantaShape = REFERENCE_SHAPE): MeshData {
         out.i.push(a, a + 1, b, b, a + 1, b + 1);
       }
   }
-  // Small dorsal fin at the tail root, swept back.
-  const finZ0 = MANTA.bodyRearZ + 0.32,
-    finLength = 0.24;
-  sweep(
-    {
-      center: (u) => {
-        const z = finZ0 - finLength * u;
-        const root = discAt(0, z, true, shape);
-        return vec(0, root.y - 0.01, z);
-      },
-      section: (u, angle) => {
-        const profile = Math.pow(
-          Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.05)),
-          0.8,
-        );
-        const height = 0.085 * profile * (1 - 0.35 * u);
-        const c = Math.cos(angle),
-          s = Math.sin(angle);
-        // Blade: a thin vertical teardrop leaning back.
-        const h = height * (0.5 + 0.5 * s);
-        return { a: 0.007 * profile * c * (1 - 0.8 * (0.5 + 0.5 * s)), b: h };
-      },
-      side: vec(1, 0, 0),
-    },
-    fin.along,
-    fin.height,
-    MANTA_PART.fin,
-    out,
-  );
+  sweep(finSweep(shape), fin.along, fin.height, MANTA_PART.fin, out);
   return {
     positions: new Float32Array(out.p),
     normals: new Float32Array(out.n),
     surface: new Float32Array(out.s),
     indices: new Uint32Array(out.i),
+  };
+}
+
+/** Small dorsal fin at the tail root, swept back. */
+export function finSweep(shape: MantaShape = REFERENCE_SHAPE): Sweep {
+  const finZ0 = MANTA.bodyRearZ + 0.32,
+    finLength = 0.24;
+  return {
+    center: (u) => {
+      const z = finZ0 - finLength * u;
+      const root = discAt(0, z, true, shape);
+      return vec(0, root.y - 0.01, z);
+    },
+    section: (u, angle) => {
+      const profile = Math.pow(
+        Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.05)),
+        0.8,
+      );
+      const height = 0.085 * profile * (1 - 0.35 * u);
+      const c = Math.cos(angle),
+        s = Math.sin(angle);
+      // Blade: a thin vertical teardrop leaning back.
+      const h = height * (0.5 + 0.5 * s);
+      return { a: 0.007 * profile * c * (1 - 0.8 * (0.5 + 0.5 * s)), b: h };
+    },
+    side: vec(1, 0, 0),
   };
 }
 
@@ -460,6 +481,18 @@ export const TAIL_ROOT_DEPTH = 0.42;
 export const tailRadius = (w: number): number =>
   0.042 * Math.pow(1 - clamp01(w), 1.35) + 0.0022;
 
+/** Whip tail surface: an elliptical tube along the tail centreline. */
+export function tailSweep(shape: MantaShape = REFERENCE_SHAPE): Sweep {
+  return {
+    center: (w) => tailCenter(w, shape),
+    section: (w, angle) => {
+      const r = tailRadius(w);
+      return { a: r * Math.cos(angle), b: r * 0.85 * Math.sin(angle) };
+    },
+    side: vec(1, 0, 0),
+  };
+}
+
 export function buildTail(shape: MantaShape = REFERENCE_SHAPE): MeshData {
   const out = {
     p: [] as number[],
@@ -468,14 +501,7 @@ export function buildTail(shape: MantaShape = REFERENCE_SHAPE): MeshData {
     i: [] as number[],
   };
   sweep(
-    {
-      center: (w) => tailCenter(w, shape),
-      section: (w, angle) => {
-        const r = tailRadius(w);
-        return { a: r * Math.cos(angle), b: r * 0.85 * Math.sin(angle) };
-      },
-      side: vec(1, 0, 0),
-    },
+    tailSweep(shape),
     MANTA_RESOLUTION.tail.along,
     MANTA_RESOLUTION.tail.sides,
     MANTA_PART.tail,
@@ -487,54 +513,6 @@ export function buildTail(shape: MantaShape = REFERENCE_SHAPE): MeshData {
     surface: new Float32Array(out.s),
     indices: new Uint32Array(out.i),
   };
-}
-
-export interface SparkleData {
-  positions: Float32Array;
-  normals: Float32Array;
-  /** (span fraction s, chord xi, seeded 0..1). */
-  seed: Float32Array;
-  count: number;
-}
-
-/**
- * Restrained dorsal highlights: specks lying just above the skin, densest
- * along the leading edges and shoulders, thin on the wing membrane.
- */
-export function buildSparkles(
-  random: () => number,
-  shape: MantaShape = REFERENCE_SHAPE,
-): SparkleData {
-  const count = MANTA_RESOLUTION.sparkles,
-    positions = new Float32Array(count * 3),
-    normals = new Float32Array(count * 3),
-    seed = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) {
-    let sigma = 0,
-      xi = 0;
-    for (let attempt = 0; attempt < 32; attempt++) {
-      sigma = random() * 2 - 1;
-      xi = random();
-      const s = Math.abs(sigma),
-        leading = Math.exp(-xi / 0.12),
-        shoulder = Math.exp(
-          -(((s - 0.22) / 0.12) ** 2) - ((xi - 0.3) / 0.2) ** 2,
-        );
-      const weight =
-        (0.18 + 0.6 * leading + 0.5 * shoulder) * (1 - s * s * 0.6);
-      if (random() < weight) break;
-    }
-    const theta = Math.acos(1 - 2 * Math.min(0.995, Math.max(0.005, xi)));
-    const p = discPoint(sigma, theta, shape),
-      n = discNormal(sigma, theta, shape);
-    positions.set(
-      [p.x + n.x * 0.006, p.y + n.y * 0.006, p.z + n.z * 0.006],
-      i * 3,
-    );
-    normals.set([n.x, n.y, n.z], i * 3);
-    seed.set([Math.abs(sigma), xi, random()], i * 3);
-  }
-  return { positions, normals, seed, count };
 }
 
 /** Wave constants shared with the vertex shaders (see manta-shaders.ts). */

@@ -19,10 +19,12 @@ import {
 import {
   skinFragment,
   skinVertex,
-  sparkleFragment,
-  sparkleVertex,
   tailVertex,
 } from '../src/render/manta-shaders';
+import {
+  cloudFragment,
+  cloudVertex,
+} from '../src/render/manta-spectral-shaders';
 import { MantaRay } from '../src/render/manta';
 
 const uniforms = () => ({
@@ -264,7 +266,8 @@ describe('MantaRay', () => {
       vertices += part.geometry.getAttribute('position').count;
       expect(part.geometry.boundingSphere!.radius).toBeGreaterThan(0.5);
     }
-    expect(vertices).toBeLessThan(60_000);
+    // Tissue meshes plus the spectral cloud stay within the combined budget.
+    expect(vertices).toBeLessThan(100_000);
     expect(manta.root.position.toArray()).toEqual([0, 0, 0]);
     expect(manta.root.scale.toArray()).toEqual([1, 1, 1]);
     expect(manta.root.quaternion.toArray()).toEqual([0, 0, 0, 1]);
@@ -338,8 +341,8 @@ describe('MantaRay', () => {
       skinVertex,
       tailVertex,
       skinFragment,
-      sparkleVertex,
-      sparkleFragment,
+      cloudVertex,
+      cloudFragment,
     ].join('\n');
     expect(all).not.toMatch(/sampler|texture/);
     expect(all).not.toMatch(
@@ -347,7 +350,7 @@ describe('MantaRay', () => {
     );
     // Fractional powers only take clamped or non-negative bases.
     expect(all).not.toMatch(/pow\(\s*\(/);
-    for (const shader of [skinVertex, tailVertex, sparkleVertex])
+    for (const shader of [skinVertex, tailVertex, cloudVertex])
       expect(shader).toContain('uSwim');
   });
 });
