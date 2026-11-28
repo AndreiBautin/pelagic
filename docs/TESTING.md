@@ -19,6 +19,8 @@ browser-free simulation and restrictions on ambient services actually fail.
   geometry, bounded topology, chain attachment and buffer reuse through
   updates. The 64+4 model stays below 120,000 vertices and 15 draw objects.
   These checks do not establish shader compilation or visual quality.
+  The update reuses two distinct frame/orientation scratch records as well as
+  the typed buffers; the claim is source-reviewed, not a measured GC guarantee.
 - `entry.test.ts` keeps the portfolio color and stylesheet in the document
   head, retains the return link and prevents the removed creature-add controls
   or mode toggle from returning.

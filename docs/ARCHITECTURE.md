@@ -24,7 +24,9 @@ and planted violations enforce module direction and ambient-service rules.
    fixed 1/90-second Verlet integration and six constraint sweeps per step,
    with a 100ms catch-up cap. Roots follow `Creature.anchor` exactly. The
    renderer updates preallocated appendage buffers, then renders through a
-   restrained HDR bloom pass and Three.js OutputPass. Hidden tabs stop work.
+   restrained HDR bloom pass, Three.js OutputPass and display-space FXAA.
+   Frame/orientation records are also reused, avoiding per-sample object churn.
+   Hidden tabs stop work.
 5. OrbitControls owns both left/right drag and wheel/pinch. `ui/input.ts`
    listens beside it without capturing pointers or preventing default. One
    still primary contact can pulse; drags, chords, a second contact, cancel,
