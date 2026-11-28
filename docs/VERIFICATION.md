@@ -1,4 +1,27 @@
-# Current acceptance: enlarged spectral companions, November 27
+# Current acceptance: swimming sandbox, November 28
+
+The integrated swim implementation and native-control corrections passed the full
+`npm run verify`: 153 tests in 24 files, enforced import boundaries, strict type
+checking, lint, formatting, client/API builds and packaged Worker request checks.
+The separate release gate requires clean committed source and serves its exact
+verified commit and artifact hashes at `/verification.json`.
+
+Actual fullscreen Chrome on local port 4392 showed all three spectral animals,
+60 fps at 100% resolution and a live swim connection in settings. Keys 2 and 3
+changed the action label and chase view to manta and hammerhead. Reset returned
+to the overview without picking an animal underneath; Escape announced release
+and restored the overview. The footer hint and connection status no longer overlap.
+The scene remained fullscreen. The subsequent publication receipt records public
+deployment and live API evidence separately; these local observations alone do
+not establish deployment.
+
+CPU tests cover bounded swimming, actions, avoidance, release blend, browser
+snapshot retention, streamed trust boundaries and stale-response rejection.
+This native pass did not measure sustained key-held movement, every possible
+collision, audible sound, mobile input or cross-device save behavior. Browser
+storage is local to each origin, without an account or cross-device sync.
+
+# Previous acceptance: enlarged spectral companions, November 27
 
 The latest request supersedes the initial opaque companion materials below.
 The manta is approximately 81% larger and the hammerhead 86% larger than that
