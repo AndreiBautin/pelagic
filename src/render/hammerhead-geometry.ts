@@ -162,149 +162,232 @@ function addTrunk(surface: Surface, scallop: number, girth: number): void {
   }
 }
 
-function addBlade(
-  surface: Surface,
-  samples: (u: number, v: number) => [number, number, number],
-  nu: number,
-  nv: number,
-  thickness: number,
-): void {
-  const grid: number[][] = [];
-  for (let j = 0; j <= nu; j++) {
-    const row: number[] = [];
-    const u = j / nu;
-    for (let i = 0; i <= nv; i++) {
-      const v = i / nv;
-      const [x, y, z] = samples(u, v);
-      const chord =
-        Math.sin(Math.PI * clamp(v, 0, 1)) * (0.35 + 0.65 * (1 - u));
-      const lift = thickness * chord;
-      row.push(add(surface, x, y + lift, z, 3));
-      row.push(add(surface, x, y - lift, z, 3));
-    }
-    grid.push(row);
-  }
-  for (let j = 0; j < nu; j++) {
-    for (let i = 0; i < nv; i++) {
-      const a0 = grid[j]![i * 2]!;
-      const b0 = grid[j]![(i + 1) * 2]!;
-      const c0 = grid[j + 1]![i * 2]!;
-      const d0 = grid[j + 1]![(i + 1) * 2]!;
-      quad(surface, a0, c0, b0, d0);
-      const a1 = grid[j]![i * 2 + 1]!;
-      const b1 = grid[j]![(i + 1) * 2 + 1]!;
-      const c1 = grid[j + 1]![i * 2 + 1]!;
-      const d1 = grid[j + 1]![(i + 1) * 2 + 1]!;
-      quad(surface, a1, b1, c1, d1);
-    }
-  }
+type V3 = [number, number, number];
+
+const sub3 = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add3 = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul3 = (a: V3, scale: number): V3 => [
+  a[0] * scale,
+  a[1] * scale,
+  a[2] * scale,
+];
+const dot3 = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross3 = (a: V3, b: V3): V3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+const unit3 = (a: V3): V3 => {
+  const length = Math.hypot(a[0], a[1], a[2]) || 1;
+  return [a[0] / length, a[1] / length, a[2] / length];
+};
+
+/** Quadratic Bezier. t is clamped so a fractional power is never fed a negative. */
+function bezier(a: V3, control: V3, b: V3, t: number): V3 {
+  const u = 1 - clamp(t, 0, 1);
+  const v = clamp(t, 0, 1);
+  return add3(add3(mul3(a, u * u), mul3(control, 2 * u * v)), mul3(b, v * v));
 }
 
-function lerp3(
-  a: [number, number, number],
-  b: [number, number, number],
-  t: number,
-): [number, number, number] {
-  return [
-    a[0] + (b[0] - a[0]) * t,
-    a[1] + (b[1] - a[1]) * t,
-    a[2] + (b[2] - a[2]) * t,
+function bezierTangent(a: V3, control: V3, b: V3, t: number): V3 {
+  const v = clamp(t, 0, 1);
+  return add3(
+    mul3(sub3(control, a), 2 * (1 - v)),
+    mul3(sub3(b, control), 2 * v),
+  );
+}
+
+/**
+ * One swept fin. Leading and trailing edges are separate curves that meet at
+ * a single tip, so the planform ends in a point instead of a square chord.
+ * Thickness is offset along the local blade normal, not along world Y.
+ */
+function addFin(
+  surface: Surface,
+  leadRoot: V3,
+  leadControl: V3,
+  trailRoot: V3,
+  trailControl: V3,
+  tip: V3,
+  steps: number,
+  around: number,
+  thickness: number,
+  camber: number,
+  preferred: V3,
+): void {
+  const rings: number[][] = [];
+  let frame: V3 = unit3(preferred);
+  for (let j = 0; j < steps; j++) {
+    const u = j / steps;
+    const lead = bezier(leadRoot, leadControl, tip, u);
+    const trail = bezier(trailRoot, trailControl, tip, u);
+    const chord = sub3(trail, lead);
+    const span = add3(
+      bezierTangent(leadRoot, leadControl, tip, u),
+      bezierTangent(trailRoot, trailControl, tip, u),
+    );
+    const sided = cross3(span, chord);
+    if (Math.hypot(sided[0], sided[1], sided[2]) > 1e-6) {
+      frame = unit3(sided);
+      if (dot3(frame, preferred) < 0) frame = mul3(frame, -1);
+    }
+    const taper = Math.pow(Math.max(0, 1 - u), 0.72);
+    const ring: number[] = [];
+    for (let s = 0; s < around; s++) {
+      const turn = s / around;
+      const v = turn <= 0.5 ? turn * 2 : (1 - turn) * 2;
+      const side = turn <= 0.5 ? 1 : -1;
+      const profile = Math.sin(Math.PI * clamp(v, 0, 1));
+      const center = add3(lead, mul3(chord, v));
+      const offset =
+        camber * profile * taper + side * thickness * profile * taper;
+      const point = add3(center, mul3(frame, offset));
+      ring.push(add(surface, point[0], point[1], point[2], 3));
+    }
+    rings.push(ring);
+  }
+  const point = add(surface, tip[0], tip[1], tip[2], 3);
+  const indexStart = surface.indices.length;
+  for (let j = 0; j < rings.length - 1; j++) {
+    for (let s = 0; s < around; s++) {
+      const s2 = (s + 1) % around;
+      quad(
+        surface,
+        rings[j]![s]!,
+        rings[j]![s2]!,
+        rings[j + 1]![s]!,
+        rings[j + 1]![s2]!,
+      );
+    }
+  }
+  const last = rings[rings.length - 1]!;
+  for (let s = 0; s < around; s++) {
+    const s2 = (s + 1) % around;
+    surface.indices.push(last[s]!, last[s2]!, point);
+  }
+  const ia = surface.indices[indexStart]! * 3;
+  const ib = surface.indices[indexStart + 1]! * 3;
+  const ic = surface.indices[indexStart + 2]! * 3;
+  const positions = surface.positions;
+  const ab: V3 = [
+    positions[ib]! - positions[ia]!,
+    positions[ib + 1]! - positions[ia + 1]!,
+    positions[ib + 2]! - positions[ia + 2]!,
   ];
+  const ac: V3 = [
+    positions[ic]! - positions[ia]!,
+    positions[ic + 1]! - positions[ia + 1]!,
+    positions[ic + 2]! - positions[ia + 2]!,
+  ];
+  if (dot3(cross3(ab, ac), preferred) < 0) {
+    for (let t = indexStart; t < surface.indices.length; t += 3) {
+      const swap = surface.indices[t + 1]!;
+      surface.indices[t + 1] = surface.indices[t + 2]!;
+      surface.indices[t + 2] = swap;
+    }
+  }
 }
 
 function addFins(surface: Surface): void {
   const pectoral = (sign: number): void => {
-    const rootLead: [number, number, number] = [sign * 0.3, -0.08, 0.28];
-    const rootTrail: [number, number, number] = [sign * 0.22, -0.12, -0.18];
-    const tipLead: [number, number, number] = [sign * 0.78, -0.16, 0.02];
-    const tipTrail: [number, number, number] = [sign * 0.48, -0.18, -0.42];
-    addBlade(
+    addFin(
       surface,
-      (u, v) => {
-        const lead = lerp3(rootLead, tipLead, u);
-        const trail = lerp3(rootTrail, tipTrail, u);
-        return lerp3(lead, trail, v);
-      },
-      10,
-      4,
-      0.012,
+      [sign * 0.28, -0.05, 0.34],
+      [sign * 0.72, -0.08, 0.28],
+      [sign * 0.16, -0.1, -0.02],
+      [sign * 0.4, -0.16, 0.02],
+      [sign * 0.8, -0.2, -0.28],
+      16,
+      8,
+      0.02,
+      0.004,
+      [0, 1, 0],
     );
   };
   pectoral(1);
   pectoral(-1);
-  addBlade(
+  addFin(
     surface,
-    (u, v) => {
-      const lead = lerp3([0, 0.34, 0.12], [0.015, 0.86, -0.22], u);
-      const trail = lerp3([0, 0.3, -0.46], [0.01, 0.5, -0.58], u);
-      return lerp3(lead, trail, v);
-    },
-    12,
-    4,
-    0.014,
-  );
-  addBlade(
-    surface,
-    (u, v) => {
-      const lead = lerp3([0, 0.16, -0.98], [0, 0.36, -1.16], u);
-      const trail = lerp3([0, 0.12, -1.28], [0, 0.22, -1.36], u);
-      return lerp3(lead, trail, v);
-    },
+    [0, 0.34, 0.18],
+    [0.02, 0.74, 0.14],
+    [0, 0.26, -0.32],
+    [0, 0.4, -0.06],
+    [0.012, 0.86, -0.16],
+    16,
     8,
-    3,
+    0.016,
+    0.003,
+    [1, 0, 0],
+  );
+  addFin(
+    surface,
+    [0, 0.15, -0.94],
+    [0, 0.3, -1.0],
+    [0, 0.11, -1.2],
+    [0, 0.18, -1.12],
+    [0, 0.34, -1.16],
+    10,
+    8,
     0.008,
+    0.001,
+    [1, 0, 0],
   );
   const pelvic = (sign: number): void => {
-    addBlade(
+    addFin(
       surface,
-      (u, v) => {
-        const lead = lerp3(
-          [sign * 0.12, -0.16, -0.55],
-          [sign * 0.42, -0.28, -0.78],
-          u,
-        );
-        const trail = lerp3(
-          [sign * 0.08, -0.14, -0.9],
-          [sign * 0.22, -0.24, -1.02],
-          u,
-        );
-        return lerp3(lead, trail, v);
-      },
-      7,
-      3,
+      [sign * 0.12, -0.14, -0.5],
+      [sign * 0.36, -0.2, -0.58],
+      [sign * 0.08, -0.12, -0.82],
+      [sign * 0.18, -0.18, -0.72],
+      [sign * 0.4, -0.28, -0.9],
+      10,
+      8,
       0.008,
+      0.001,
+      [0, -1, 0],
     );
   };
   pelvic(1);
   pelvic(-1);
-  addBlade(
+  addFin(
     surface,
-    (u, v) => {
-      const lead = lerp3([0, -0.14, -0.95], [0, -0.32, -1.18], u);
-      const trail = lerp3([0, -0.1, -1.28], [0, -0.18, -1.38], u);
-      return lerp3(lead, trail, v);
-    },
-    7,
-    3,
-    0.007,
+    [0, -0.12, -0.9],
+    [0, -0.26, -1.02],
+    [0, -0.08, -1.18],
+    [0, -0.14, -1.08],
+    [0, -0.3, -1.28],
+    8,
+    6,
+    0.006,
+    0.001,
+    [1, 0, 0],
   );
-  const lobe = (
-    tip: [number, number, number],
-    trailTip: [number, number, number],
-  ): void => {
-    const rootLead: [number, number, number] = [0, 0.02, -1.56];
-    const rootTrail: [number, number, number] = [0, -0.01, -1.62];
-    addBlade(
-      surface,
-      (u, v) =>
-        lerp3(lerp3(rootLead, tip, u), lerp3(rootTrail, trailTip, u), v),
-      14,
-      3,
-      0.016,
-    );
-  };
-  lobe([0.04, 0.62, -2.28], [-0.02, 0.28, TAIL_Z]);
-  lobe([0.02, -0.34, -1.98], [-0.01, -0.12, -2.16]);
+  addFin(
+    surface,
+    [0.01, 0.08, -1.58],
+    [0.06, 0.5, -1.78],
+    [0, 0.02, -1.74],
+    [0.01, 0.16, -1.78],
+    [0.03, 0.58, TAIL_Z],
+    18,
+    8,
+    0.02,
+    0.004,
+    [1, 0, 0],
+  );
+  addFin(
+    surface,
+    [0, -0.04, -1.58],
+    [0.02, -0.28, -1.68],
+    [0, 0.0, -1.72],
+    [0, -0.08, -1.7],
+    [-0.01, -0.36, -2.04],
+    14,
+    8,
+    0.014,
+    0.003,
+    [1, 0, 0],
+  );
 }
 
 function accumulateNormals(geometry: HammerheadGeometry): void {

@@ -127,6 +127,34 @@ describe('hammerhead', () => {
     expect(material.uniforms.uPixelRatio).toBe(shared.uPixelRatio);
     expect(material.uniforms.uViewportHeight).toBe(shared.uViewportHeight);
     expect(material.forceSinglePass).toBe(true);
+    const fins = finPoints(place, part);
+    const pectoral = fins.filter(
+      (point) => point[0] > 0.2 && point[1] < 0.05 && point[2] > -0.45,
+    );
+    expect(pectoral.length).toBeGreaterThan(40);
+    expect(offPlane(pectoral)).toBeGreaterThan(0.008);
+    expect(tipRadius(pectoral)).toBeLessThan(0.06);
+    const pectoralRoot = pectoral.filter((point) => point[0] < 0.38);
+    expect(spread(pectoralRoot, 2)).toBeGreaterThan(0.22);
+    const dorsal = fins.filter(
+      (point) => Math.abs(point[0]) < 0.15 && point[1] > 0.4 && point[2] > -0.7,
+    );
+    expect(dorsal.length).toBeGreaterThan(40);
+    expect(offPlane(dorsal)).toBeGreaterThan(0.006);
+    expect(tipRadius(dorsal)).toBeLessThan(0.06);
+    const caudal = fins.filter((point) => point[2] < -1.5);
+    let upperRear = Infinity;
+    let notchRear = Infinity;
+    for (const point of caudal) {
+      if (point[1] > 0.2) upperRear = Math.min(upperRear, point[2]);
+      if (Math.abs(point[1]) < 0.08) notchRear = Math.min(notchRear, point[2]);
+    }
+    expect(upperRear).toBeLessThan(-2.35);
+    expect(notchRear).toBeLessThan(-1.5);
+    expect(notchRear).toBeGreaterThan(upperRear + 0.3);
+    expect(offPlane(caudal.filter((point) => point[1] > 0.15))).toBeGreaterThan(
+      0.006,
+    );
   });
 
   it('keeps the head steady, sweeps the tail, and reuses its buffers', () => {
@@ -182,3 +210,141 @@ describe('hammerhead', () => {
     expect(Array.from(positions(first))).toEqual(Array.from(positions(second)));
   });
 });
+
+type Point = [number, number, number];
+
+function finPoints(place: Float32Array, part: Float32Array): Point[] {
+  const points: Point[] = [];
+  for (let i = 0; i < part.length; i++) {
+    if (part[i]! < 2.5) continue;
+    points.push([place[i * 3]!, place[i * 3 + 1]!, place[i * 3 + 2]!]);
+  }
+  return points;
+}
+
+function spread(points: Point[], axis: 0 | 1 | 2): number {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const point of points) {
+    min = Math.min(min, point[axis]);
+    max = Math.max(max, point[axis]);
+  }
+  return max - min;
+}
+
+/** Cross-section radius within 4.5 cm of the tip, measured across the span. */
+function tipRadius(points: Point[]): number {
+  let root = points[0]!;
+  let tip = points[0]!;
+  let rootDistance = Infinity;
+  let tipDistance = -1;
+  for (const point of points) {
+    const distance = Math.hypot(point[0], point[1], point[2]);
+    if (distance < rootDistance) {
+      rootDistance = distance;
+      root = point;
+    }
+    if (distance > tipDistance) {
+      tipDistance = distance;
+      tip = point;
+    }
+  }
+  const sx = tip[0] - root[0];
+  const sy = tip[1] - root[1];
+  const sz = tip[2] - root[2];
+  const spanLength = Math.hypot(sx, sy, sz) || 1;
+  let radius = 0;
+  for (const point of points) {
+    const rx = point[0] - root[0];
+    const ry = point[1] - root[1];
+    const rz = point[2] - root[2];
+    const along = (rx * sx + ry * sy + rz * sz) / spanLength;
+    if (along < spanLength - 0.045) continue;
+    const axial = along / spanLength;
+    radius = Math.max(
+      radius,
+      Math.hypot(rx - sx * axial, ry - sy * axial, rz - sz * axial),
+    );
+  }
+  return radius;
+}
+
+function offPlane(points: Point[]): number {
+  let cx = 0;
+  let cy = 0;
+  let cz = 0;
+  for (const point of points) {
+    cx += point[0];
+    cy += point[1];
+    cz += point[2];
+  }
+  const count = points.length || 1;
+  cx /= count;
+  cy /= count;
+  cz /= count;
+  const center: Point = [cx, cy, cz];
+  let origin = points[0]!;
+  let best = -1;
+  for (const point of points) {
+    const distance = Math.hypot(point[0] - cx, point[1] - cy, point[2] - cz);
+    if (distance > best) {
+      best = distance;
+      origin = point;
+    }
+  }
+  let far = points[0]!;
+  best = -1;
+  for (const point of points) {
+    const distance = Math.hypot(
+      point[0] - origin[0],
+      point[1] - origin[1],
+      point[2] - origin[2],
+    );
+    if (distance > best) {
+      best = distance;
+      far = point;
+    }
+  }
+  const axis: Point = [
+    far[0] - origin[0],
+    far[1] - origin[1],
+    far[2] - origin[2],
+  ];
+  let across = points[0]!;
+  best = -1;
+  for (const point of points) {
+    const rx = point[0] - origin[0];
+    const ry = point[1] - origin[1];
+    const rz = point[2] - origin[2];
+    const nx = axis[1] * rz - axis[2] * ry;
+    const ny = axis[2] * rx - axis[0] * rz;
+    const nz = axis[0] * ry - axis[1] * rx;
+    const area = nx * nx + ny * ny + nz * nz;
+    if (area > best) {
+      best = area;
+      across = point;
+    }
+  }
+  let nx =
+    axis[1] * (across[2] - origin[2]) - axis[2] * (across[1] - origin[1]);
+  let ny =
+    axis[2] * (across[0] - origin[0]) - axis[0] * (across[2] - origin[2]);
+  let nz =
+    axis[0] * (across[1] - origin[1]) - axis[1] * (across[0] - origin[0]);
+  const length = Math.hypot(nx, ny, nz) || 1;
+  nx /= length;
+  ny /= length;
+  nz /= length;
+  let reach = 0;
+  for (const point of points) {
+    reach = Math.max(
+      reach,
+      Math.abs(
+        (point[0] - center[0]) * nx +
+          (point[1] - center[1]) * ny +
+          (point[2] - center[2]) * nz,
+      ),
+    );
+  }
+  return reach;
+}
