@@ -1,4 +1,4 @@
-/** Translucent lace for the hero's simulated tentacles. Not the bell shaders. */
+/** Translucent light along the hero's simulated chains. Not the bell shaders. */
 export const filamentLaceVertex = /* glsl */ `
   attribute float along;
   attribute float strand;
@@ -39,46 +39,47 @@ export const filamentLaceFragment = /* glsl */ `
   varying vec3 vView;
   void main() {
     float facing = abs(dot(normalize(vNormal), normalize(vView)));
-    float fresnel = pow(max(1.0 - facing, 0.0), 1.65);
+    float fresnel = pow(max(1.0 - facing, 0.0), 1.45);
     float travel = exp(-pow((vAlong - (uPulseAge - 0.22) * 0.58) * 9.0, 2.0));
     travel *= step(0.12, uPulseAge) * step(uPulseAge, 2.7);
-    float nodule = pow(0.5 + 0.5 * sin(vAlong * 11.0 + vStrand * 0.7), 2.4);
-    vec3 rose = vec3(0.78, 0.34, 0.58);
-    vec3 violet = vec3(0.40, 0.24, 0.88);
-    float irid = fresnel * (0.45 + 0.55 * sin(vAlong * 4.0 + vLane * 2.4 + uTime * 0.25 + vShade * 6.0));
-    vec3 color = mix(uTint, violet, 0.18 + 0.22 * vShade);
-    color = mix(color, rose, clamp(irid, 0.0, 1.0) * 0.42);
-    float thread = 0.05 + fresnel * 0.34 + nodule * 0.035;
-    float veil = 0.015 + fresnel * 0.14;
-    float lace = 0.02 + fresnel * 0.4 + abs(vLane) * 0.05;
-    float sheer = 0.012 + fresnel * 0.22;
-    float frill = 0.018 + fresnel * 0.48;
+    vec3 rose = vec3(0.62, 0.28, 0.5);
+    vec3 violet = vec3(0.34, 0.22, 0.78);
+    float irid = fresnel * (0.35 + 0.4 * sin(vAlong * 2.2 + vLane + uTime * 0.18 + vShade * 5.0));
+    vec3 color = mix(uTint, violet, 0.22 + 0.2 * vShade);
+    color = mix(color, rose, clamp(irid, 0.0, 1.0) * 0.28);
+    // Threads stay hair-fine. Ribbons are the diffuse body of each oral arm.
+    float thread = 0.012 + fresnel * 0.14;
+    float ribbon = 0.028 + fresnel * 0.42;
+    float sheer = 0.01 + fresnel * 0.18;
     float body = thread;
-    if (vKind > 0.5) body = veil;
-    if (vKind > 1.5) body = lace;
+    if (vKind > 1.5) body = ribbon;
     if (vKind > 2.5) body = sheer;
-    if (vKind > 3.5) body = frill;
-    float vein = exp(-pow(vLane * 2.4, 2.0));
-    float membrane = mix(1.0, 0.45 + 0.55 * fresnel, vein);
-    float tip = (1.0 - smoothstep(0.86, 1.0, vAlong)) * smoothstep(0.0, 0.025, vAlong);
-    float alpha = membrane * tip * mix(0.2, 0.34, fresnel);
-    if (vKind > 0.5 && vKind < 1.5) alpha *= 0.45;
-    if (vKind > 2.5 && vKind < 3.5) alpha *= 0.55;
-    // Premultiplied emission preserves luminous folds while alpha controls
-    // absorption; tip and membrane still bound the emitted light itself.
-    gl_FragColor = vec4(color * (body + travel * 1.15) * uGlow * membrane * tip, clamp(alpha, 0.0, 0.48));
+    float vein = exp(-pow(vLane * 1.6, 2.0));
+    float membrane = mix(0.72, 0.35 + 0.65 * fresnel, vein);
+    float tip = (1.0 - smoothstep(0.9, 1.0, vAlong)) * smoothstep(0.0, 0.03, vAlong);
+    float alpha = membrane * tip * mix(0.05, 0.14, fresnel);
+    if (vKind < 0.5) alpha *= 0.45;
+    if (vKind > 2.5) alpha *= 0.55;
+    float light = (body + travel * 0.85) * uGlow * membrane * tip;
+    // premultipliedAlpha blends One, OneMinusSrcAlpha. rgb is emitted light
+    // and alpha is absorption. Do not multiply rgb by alpha: that second
+    // compensation collapses the glow before bloom. Keep peaks under 1.
+    gl_FragColor = vec4(clamp(color * light, 0.0, 0.9), clamp(alpha, 0.0, 0.28));
   }
 `;
 
-export const filamentPearlVertex = /* glsl */ `
+/** Soft motes sampled on the physical chains. One draw, no second motion loop. */
+export const filamentSpectralVertex = /* glsl */ `
   attribute float along;
   attribute float shade;
   attribute float oral;
+  attribute float size;
+  attribute float gain;
   uniform float uPixelRatio;
   uniform float uPulseAge;
-  varying float vAlong;
   varying float vShade;
   varying float vOral;
+  varying float vGain;
   varying float vTravel;
   void main() {
     vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
@@ -86,27 +87,31 @@ export const filamentPearlVertex = /* glsl */ `
     float travel = exp(-pow((along - (uPulseAge - 0.22) * 0.58) * 9.0, 2.0));
     travel *= step(0.12, uPulseAge) * step(uPulseAge, 2.7);
     vTravel = travel;
-    vAlong = along;
     vShade = shade;
     vOral = oral;
-    float size = mix(0.55, 0.95, oral) * (0.45 + shade * 0.55);
-    gl_PointSize = clamp(size * uPixelRatio * 16.0 / max(1.0, -viewPosition.z), 1.0, 3.4);
+    vGain = gain;
+    float distance = max(1.0, -viewPosition.z);
+    gl_PointSize = clamp(size * gain * uPixelRatio * 24.0 / distance, 0.0, 5.0);
   }
 `;
 
-export const filamentPearlFragment = /* glsl */ `
+export const filamentSpectralFragment = /* glsl */ `
   uniform float uGlow;
   uniform vec3 uTint;
   varying float vShade;
   varying float vOral;
+  varying float vGain;
   varying float vTravel;
   void main() {
     float radius = length(gl_PointCoord - 0.5) * 2.0;
-    if (radius > 1.0) discard;
-    float bead = exp(-radius * radius * 3.2);
-    vec3 rose = vec3(0.75, 0.36, 0.6);
-    vec3 color = mix(uTint, rose, 0.25 + 0.35 * vShade);
-    float light = (0.18 + 0.22 * vOral + vTravel * 0.85) * bead;
-    gl_FragColor = vec4(color * light * uGlow, clamp(bead * 0.55, 0.0, 0.7));
+    float body = exp(-radius * radius * 1.45);
+    if (body < 0.035 || vGain < 0.001) discard;
+    vec3 violet = vec3(0.4, 0.26, 0.82);
+    vec3 color = mix(uTint, violet, 0.18 + 0.22 * vShade);
+    color = mix(color, vec3(0.5, 0.3, 0.58), vOral * 0.22);
+    float emission = body * (0.07 + 0.09 * vOral + vTravel * 0.5) * uGlow * vGain;
+    float alpha = body * (0.035 + 0.04 * vOral) * vGain;
+    // Same premultiplied contract as the ribbons: rgb is light, alpha absorbs.
+    gl_FragColor = vec4(clamp(color * emission, 0.0, 0.85), clamp(alpha, 0.0, 0.2));
   }
 `;
