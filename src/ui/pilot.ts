@@ -6,7 +6,7 @@ import {
   readSwimSnapshot,
   writeSwimSnapshot,
 } from '../platform/persistence';
-import { SwimLink } from '../platform/swim-client';
+import { readBoundedJson, SwimLink } from '../platform/swim-client';
 import type { OceanScene } from '../render/scene';
 import { poseFrom } from './pilot-pose';
 import { SwimControls } from './swim-controls';
@@ -61,13 +61,14 @@ export function connectPilot(
           : 'Swim link idle';
     if (linkLabel.textContent !== text) linkLabel.textContent = text;
   };
-  const link = new SwimLink(fresh, async (body) => {
+  const link = new SwimLink(fresh, async (body, signal) => {
     const response = await fetch('/api/swim', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body,
+      signal,
     });
-    const payload: unknown = await response.json();
+    const payload = await readBoundedJson(response);
     if (!response.ok || !payload || typeof payload !== 'object') return null;
     return payload as { ok?: boolean; seq?: number; state?: unknown };
   });
@@ -175,6 +176,7 @@ export function connectPilot(
     },
     release: () => {
       if (!link.view.controlled && link.view.blend <= 0) return false;
+      link.abandon();
       controls.requestRelease();
       announce('Returning to the overview.');
       return true;
@@ -182,7 +184,8 @@ export function connectPilot(
     advance: (seconds) => {
       if (document.hidden) {
         controls.releaseOwnership();
-        link.hidden = true;
+        link.suspend();
+        showLink();
         return;
       }
       link.hidden = false;
@@ -209,6 +212,7 @@ export function connectPilot(
     },
     dispose: () => {
       remember();
+      link.close();
       unbind();
     },
   };

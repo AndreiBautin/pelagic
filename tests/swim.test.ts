@@ -10,7 +10,12 @@ import {
   type SwimInput,
 } from '../src/simulation/swim';
 import { fetch as swimFetch } from '../src/server/worker';
-import { SwimLink } from '../src/platform/swim-client';
+import {
+  readBoundedJson,
+  SWIM_BACKLOG,
+  SwimLink,
+  type SwimResponse,
+} from '../src/platform/swim-client';
 import {
   readSwimSnapshot,
   writeSwimSnapshot,
@@ -124,9 +129,14 @@ describe('swim worker and link', () => {
       state: stateAt(),
     });
     const response = await swimFetch(
-      new Request('http://127.0.0.1/api/swim', { method: 'POST', body }),
+      new Request('http://127.0.0.1/api/swim', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+      }),
     );
     expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
     const payload = (await response.json()) as {
       ok: boolean;
       state: { controlled: string; animals: { x: number }[] };
@@ -136,10 +146,66 @@ describe('swim worker and link', () => {
     const bad = await swimFetch(
       new Request('http://127.0.0.1/api/swim', {
         method: 'POST',
+        headers: { 'content-type': 'application/json' },
         body: '{',
       }),
     );
     expect(bad.status).toBe(400);
+    expect(health.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('stops reading past the body cap and rejects foreign origins', async () => {
+    let pulled = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled++;
+        if (pulled > 20) throw new Error('reader kept going');
+        controller.enqueue(new Uint8Array(1000));
+      },
+    });
+    const oversized = await swimFetch(
+      new Request('http://127.0.0.1/api/swim', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: stream,
+        duplex: 'half',
+      } as RequestInit),
+    );
+    expect(oversized.status).toBe(413);
+    expect(pulled).toBeLessThan(20);
+    const foreign = await swimFetch(
+      new Request('http://127.0.0.1/api/swim', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'https://evil.example',
+        },
+        body: '{}',
+      }),
+    );
+    expect(foreign.status).toBe(403);
+    const media = await swimFetch(
+      new Request('http://127.0.0.1/api/swim', {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain' },
+        body: '{}',
+      }),
+    );
+    expect(media.status).toBe(415);
+    const broken = new ReadableStream({
+      pull(controller) {
+        controller.error(new Error('cut'));
+      },
+    });
+    const failed = await swimFetch(
+      new Request('http://127.0.0.1/api/swim', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: broken,
+        duplex: 'half',
+      } as RequestInit),
+    );
+    expect(failed.status).toBe(400);
   });
 
   it('ignores a stale response and keeps the snapshot when the link fails', async () => {
@@ -155,6 +221,102 @@ describe('swim worker and link', () => {
     const hiddenX = link.view.animals[0].x;
     link.advance(0.05, drive());
     expect(link.view.animals[0].x).toBe(hiddenX);
+  });
+
+  it('coalesces short frames, fires one pulse, and drops a late body', async () => {
+    const bodies: string[] = [];
+    const link = new SwimLink(stateAt(), async (body) => {
+      bodies.push(body);
+      const response = await swimFetch(
+        new Request('http://127.0.0.1/api/swim', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body,
+        }),
+      );
+      return (await response.json()) as SwimResponse;
+    });
+    const first = { ...drive(), select: 'hammerhead' as const, action: true };
+    for (let i = 0; i < 40; i++)
+      link.advance(1 / 240, i === 0 ? first : drive());
+    await link.pump(true);
+    expect(link.status).toBe('live');
+    const sent = JSON.parse(bodies[0] ?? '{}') as {
+      steps: number[];
+      inputs: { action: boolean; select: string | null }[];
+    };
+    expect(sent.steps.every((step) => step >= 1 / 120 - 1e-8)).toBe(true);
+    expect(sent.inputs.filter((item) => item.action).length).toBe(1);
+    expect(
+      sent.inputs.filter((item) => item.select === 'hammerhead').length,
+    ).toBe(1);
+    const age = link.view.animals[2].action;
+    link.advance(0.05, { ...drive(), action: true });
+    link.advance(0.05, { ...drive(), action: true });
+    expect(link.view.animals[2].action).toBeGreaterThan(age);
+
+    let finish: (value: SwimResponse | null) => void = () => undefined;
+    const slow = new SwimLink(
+      stateAt(),
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    slow.advance(0.05, { ...drive(), select: 'jellyfish' });
+    const flight = slow.pump(true);
+    for (let i = 0; i < 80; i++) slow.advance(0.05, drive());
+    expect(slow.backlog).toBeLessThanOrEqual(SWIM_BACKLOG);
+    const z = slow.view.animals[0].z;
+    slow.suspend();
+    finish({ ok: true, seq: 1, state: stateAt() });
+    await flight;
+    expect(slow.status).not.toBe('live');
+    expect(slow.view.animals[0].z).toBeCloseTo(z, 5);
+    expect(slow.backlog).toBe(0);
+    slow.hidden = false;
+    slow.advance(0.05, drive());
+    expect(slow.view.animals[0].z).not.toBeCloseTo(z, 5);
+  });
+
+  it('times out without marking a dead link live and ignores a disposed response', async () => {
+    const link = new SwimLink(
+      stateAt(),
+      (_body, signal) =>
+        new Promise((resolve) => {
+          signal.addEventListener('abort', () => resolve(null));
+        }),
+      20,
+    );
+    link.advance(0.05, { ...drive(), select: 'manta' });
+    const x = link.view.animals[1].x;
+    await link.pump(true);
+    expect(link.status).toBe('unavailable');
+    expect(link.view.animals[1].x).toBeCloseTo(x, 5);
+    expect(link.backlog).toBe(0);
+
+    let finish: (value: SwimResponse | null) => void = () => undefined;
+    const closed = new SwimLink(
+      stateAt(),
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    closed.advance(0.05, { ...drive(), select: 'jellyfish', action: true });
+    const flight = closed.pump(true);
+    closed.close();
+    finish({ ok: true, seq: 1, state: stateAt() });
+    await flight;
+    expect(closed.status).not.toBe('live');
+    const kept = closed.view.animals[0].x;
+    closed.advance(0.05, drive());
+    expect(closed.view.animals[0].x).toBe(kept);
+
+    const huge = new Response(
+      JSON.stringify({ ok: true, pad: 'x'.repeat(9000) }),
+    );
+    expect(await readBoundedJson(huge)).toBeNull();
   });
 });
 

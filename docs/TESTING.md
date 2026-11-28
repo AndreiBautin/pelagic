@@ -76,7 +76,7 @@ browser-free simulation and restrictions on ambient services actually fail.
 
 The older ocean simulation and secondary-geometry tests remain in the suite
 because those modules are preserved in source. They are not rendered in the
-single-organism presentation. `swim.test.ts` checks world containment, instant species switching, per-animal actions, release blend, bump separation, rejected batches, the worker's health and swim responses, stale or failed link handling, hidden-tab prediction, snapshot retention and keyboard ownership. These checks do not establish rendered picking, camera framing or beauty.
+single-organism presentation. `swim.test.ts` checks world containment, instant species switching, per-animal actions, release blend, bump separation, rejected batches, the worker's health and swim responses, stale or failed link handling, hidden-tab prediction, snapshot retention and keyboard ownership. It also checks a streamed body cap, foreign origins, short-frame batches, one signature action per press, backlog sealing, hide or dispose ignoring a late response, and the response size cap. These checks do not establish rendered picking, camera framing or beauty.
 
 ## Deliberately not tested automatically
 
