@@ -1,7 +1,8 @@
 # PELAGIC
 
-A fullscreen study of one jellyfish woven from living light: a broad luminous
-particle bell, translucent tissue, flowing ribbon arms and simulated tentacles.
+A fullscreen open-water scene: a jellyfish woven from living light, a gliding
+manta ray and a hammerhead with a lateral tail stroke. One continuous space,
+with no aquarium or population controls.
 No account, data collection or backend.
 
 [Meet PELAGIC](https://pelagic.andreibautin94.chatgpt.site/)
@@ -20,6 +21,7 @@ Strict TypeScript + Three.js/WebGL 2 + Vite. Three.js manages GPU resources and 
 
 [Architecture](docs/ARCHITECTURE.md) · [Tests and limits](docs/TESTING.md) · [Deployment](docs/DEPLOYMENT.md) · [Interview guide](docs/INTERVIEW_GUIDE.md)
 
-The user rejected the multi-creature composition. The active scene contains
-only the jellyfish; the older ocean modules remain isolated in source with
-their tests. The local visual revision has not been deployed to the hosted link.
+The user selected these two authored companions after the Spectral Bloom
+jellyfish revision. Older generic schooling, food and aquarium modules remain
+isolated in source with their tests. The local visual revision has not been
+deployed to the hosted link.

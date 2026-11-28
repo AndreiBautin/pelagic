@@ -15,7 +15,8 @@ and planted violations enforce module direction and ambient-service rules.
    with a seeded random function, 64 marginal plus four oral chains, and a
    hero breadth of 1.32, then
    creates `render/scene.ts`'s `OceanScene`. The historical class name remains;
-   the active scene contains one organism, with no aquarium or companion life.
+   the active scene contains the jellyfish, one manta and one hammerhead in
+   open water. No aquarium or generic population controller is active.
 3. `OceanScene` composes `render/jellyfish-bell.ts` and
    `render/jellyfish-filaments.ts`. They share time, pulse age, glow, tint and
    pixel-ratio uniforms. The bell root follows the actual creature position
@@ -42,6 +43,17 @@ and planted violations enforce module direction and ambient-service rules.
    minimum pixel size by area; malformed segments are hidden with zero gain.
    Gain buffers upload only when that visibility changes, while moving positions
    continue to update in place.
+   `simulation/open-water.ts` samples exactly two authored paths from that same
+   absolute time and the jellyfish's center. It retains preallocated pose records
+   and computes their tangent headings, banking and offset depth. The routes
+   keep animal origins separated over a complete loop; this is choreography,
+   not rigid-body collision or marine behavior.
+   `render/open-water.ts` applies one uniform world scale and maps each model's
+   local +Z onto the tangent before banking about that axis. It then owns
+   `MantaRay` and `Hammerhead` under a common group. Model updates articulate
+   only local wings/tail; they never change their root transforms or run a loop.
+   Three isolated seeded streams keep each model's construction and path phase
+   independent of the other model's buffer/detail changes.
 5. OrbitControls owns both left/right drag and wheel/pinch. `ui/input.ts`
    listens beside it without capturing pointers or preventing default. One
    still primary contact can pulse; drags, chords, a second contact, cancel,
@@ -69,10 +81,12 @@ tissue is intentional; the empty field matches the portfolio.
 Bell and appendage detail is procedural geometry and authored shaders. Root
 scene composition owns framing, shared uniforms and postprocessing. GPU buffers
 are bounded; no model component starts a second animation loop. Scene disposal
-is idempotent and deduplicates geometries/materials, including points and lines,
+is idempotent and deduplicates geometries/materials, including companion skins,
+points and lines,
 then releases the guide-light texture, composer, bloom, output pass and renderer.
 The older ocean, secondary jellyfish and panel modules remain in source with
-tests but are not part of this presentation or its UI.
+tests but are not part of this presentation or its UI. The selected manta and
+hammerhead use the new authored models rather than that legacy population code.
 
 ## Controls, audio and capture
 

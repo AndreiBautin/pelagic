@@ -43,8 +43,8 @@ export class OpenWater {
     )
       return false;
     const angle = time * 0.11 + this.phase;
-    this.place(this.manta, angle + Math.PI, 3.9, 3.0, 0.05, 0.3, center);
-    this.place(this.hammerhead, angle + 1.02, 4.7, 3.7, -1.65, 0.22, center);
+    this.place(this.manta, angle + Math.PI, 4.2, 3.7, 0.05, 0.3, center);
+    this.place(this.hammerhead, angle + 0.65, 4.7, 3.7, -1.65, 0.22, center);
     return true;
   }
 

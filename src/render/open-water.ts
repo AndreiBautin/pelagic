@@ -15,6 +15,10 @@ export class OpenWaterView {
   private readonly hammerhead: Swimmer;
   private readonly forward = new THREE.Vector3(0, 0, 1);
   private readonly heading = new THREE.Vector3();
+  private readonly worldUp = new THREE.Vector3(0, 1, 0);
+  private readonly side = new THREE.Vector3();
+  private readonly up = new THREE.Vector3();
+  private readonly basis = new THREE.Matrix4();
   private readonly roll = new THREE.Quaternion();
 
   constructor(manta: Swimmer, hammerhead: Swimmer, random: () => number) {
@@ -37,9 +41,10 @@ export class OpenWaterView {
     model.root.scale.setScalar(pose.scale);
     this.heading.set(pose.heading.x, pose.heading.y, pose.heading.z);
     this.roll.setFromAxisAngle(this.forward, pose.bank);
-    model.root.quaternion
-      .setFromUnitVectors(this.forward, this.heading)
-      .multiply(this.roll);
+    this.side.crossVectors(this.worldUp, this.heading).normalize();
+    this.up.crossVectors(this.heading, this.side);
+    this.basis.makeBasis(this.side, this.up, this.heading);
+    model.root.quaternion.setFromRotationMatrix(this.basis).multiply(this.roll);
   }
 }
 

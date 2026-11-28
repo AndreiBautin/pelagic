@@ -17,6 +17,16 @@ export function distance(a: Vec3, b: Vec3): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
+/** Mixed seeds avoid adjacent, shifted LCG samples between model streams. */
+export function forkRandom(random: () => number, stream: number): () => number {
+  let seed =
+    (Math.floor(random() * 0x1_0000_0000) + Math.imul(stream, 0x9e3779b9)) >>>
+    0;
+  seed = Math.imul(seed ^ (seed >>> 16), 0x85ebca6b);
+  seed = Math.imul(seed ^ (seed >>> 13), 0xc2b2ae35);
+  return seededRandom((seed ^ (seed >>> 16)) >>> 0);
+}
+
 export function bellPoint(angle: number, t: number): Vec3 {
   const phi = t * 1.77;
   const scallop = 1 + 0.028 * Math.cos(angle * 16) * Math.pow(t, 7);

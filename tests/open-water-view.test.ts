@@ -7,8 +7,30 @@ import {
 } from '../src/render/open-water';
 import { OpenWater } from '../src/simulation/open-water';
 import { seededRandom, vec } from '../src/simulation/math';
+import { MANTA } from '../src/render/manta-geometry';
 
 describe('open-water composition', () => {
+  it('keeps both animals upright and the full manta wing outside the luminous rim', () => {
+    const manta: Swimmer = { root: new THREE.Group(), update: () => {} };
+    const shark: Swimmer = { root: new THREE.Group(), update: () => {} };
+    const view = new OpenWaterView(manta, shark, seededRandom(47));
+    const center = vec(0.2, 0.55, -0.1);
+    for (let i = 0; i <= 480; i++) {
+      view.update(i / 4, center);
+      for (const model of [manta, shark]) {
+        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(
+          model.root.quaternion,
+        );
+        expect(up.y).toBeGreaterThan(0.9);
+      }
+      const horizontal = Math.hypot(
+        manta.root.position.x - center.x,
+        manta.root.position.z - center.z,
+      );
+      const fullWing = MANTA.halfSpan * 1.02 * manta.root.scale.x;
+      expect(horizontal - fullWing).toBeGreaterThan(1.32 + 0.6);
+    }
+  });
   it('applies one world scale and aligns local forward with the actual path', () => {
     const calls: number[] = [];
     const manta: Swimmer = {

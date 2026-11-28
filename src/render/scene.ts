@@ -13,7 +13,7 @@ import { backdropClearColor } from './backdrop';
 import { JellyfishBell } from './jellyfish-bell';
 import { JellyfishFilaments } from './jellyfish-filaments';
 import { particleVertex, particleFragment } from './shaders';
-import { seededRandom } from '../simulation/math';
+import { forkRandom } from '../simulation/math';
 import { MantaRay } from './manta';
 import { Hammerhead } from './hammerhead';
 import { OpenWaterView, openWaterFraming } from './open-water';
@@ -115,8 +115,8 @@ export class OceanScene {
     this.controls.autoRotate = false;
     this.bell = new JellyfishBell(this.uniforms, random);
     this.filaments = new JellyfishFilaments(creature, this.uniforms, random);
-    const fork = (): (() => number) =>
-      seededRandom(Math.floor(random() * 0x1_0000_0000));
+    let stream = 0;
+    const fork = (): (() => number) => forkRandom(random, ++stream);
     this.companions = new OpenWaterView(
       new MantaRay(this.uniforms, fork()),
       new Hammerhead(this.uniforms, fork()),
