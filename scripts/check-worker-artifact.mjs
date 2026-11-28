@@ -17,6 +17,18 @@ expect(
 );
 expect(page.headers.get('cache-control') === 'no-cache', 'index cache');
 const html = await page.text();
+const unverified = await fetchSite(
+  new Request('https://pelagic.local/verification.json'),
+);
+expect(
+  unverified.status === 503,
+  'ordinary build does not claim a verified release',
+);
+expect((await unverified.json()).passed === false, 'unverified receipt');
+expect(
+  unverified.headers.get('cache-control') === 'no-store',
+  'receipt no-store',
+);
 expect(html.includes('id="ocean"'), 'index is the Pelagic page');
 const script = html.match(/\.\/assets\/[^"]+\.js/)?.[0]?.slice(1);
 const style = html.match(/\.\/assets\/[^"]+\.css/)?.[0]?.slice(1);

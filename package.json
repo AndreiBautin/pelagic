@@ -16,7 +16,7 @@
     "build": "vite build && vite build --ssr src/server/worker.ts --outDir dist-server && node scripts/package-worker.mjs && node scripts/check-worker-artifact.mjs",
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build",
     "prepare": "git config core.hooksPath .githooks",
-    "deploy:prepare": "npm run verify"
+    "deploy:prepare": "node scripts/deployment-gate.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

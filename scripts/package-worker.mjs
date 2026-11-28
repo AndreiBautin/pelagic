@@ -54,11 +54,16 @@ await writeFile(
   'dist/server/index.js',
   `import api from './api.js';
 import assets from './assets.js';
+import provenance from './provenance.js';
 export default {async fetch(request) {
   const url = new URL(request.url);
   if (url.pathname.startsWith('/api/')) return api.fetch(request);
   if (request.method !== 'GET' && request.method !== 'HEAD')
     return new Response('Method not allowed', {status: 405, headers: {'cache-control': 'no-store'}});
+  if (url.pathname === '/verification.json') {
+    const headers = {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store'};
+    return new Response(request.method === 'HEAD' ? null : JSON.stringify(provenance ?? {passed: false}), {status: provenance ? 200 : 503, headers});
+  }
   const file = assets[url.pathname === '/' ? '/index.html' : url.pathname];
   if (!file) return new Response('Not found', {status: 404, headers: {'cache-control': 'no-store'}});
   const headers = {
@@ -76,6 +81,7 @@ export default {async fetch(request) {
 }};
 `,
 );
+await writeFile('dist/server/provenance.js', 'export default null;\n');
 await mkdir('dist/.openai', { recursive: true });
 await writeFile(
   'dist/.openai/hosting.json',
