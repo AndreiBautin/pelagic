@@ -390,10 +390,10 @@ legend {
   margin: 18px 0 0;
 }
 .swim-link {
-  margin: 0 0 8px;
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  color: #8daeba;
+  margin: 8px 0 0;
+  font-size: 12px;
+  letter-spacing: 0;
+  color: #9ab9c4;
 }
 .interaction p.faded {
   opacity: 0;
@@ -683,6 +683,7 @@ legend {
 }
 .footer button {
   position: static;
+  pointer-events: auto;
   display: block;
   transform: none;
   min-width: 0;

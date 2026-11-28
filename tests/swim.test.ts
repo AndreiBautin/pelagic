@@ -22,6 +22,7 @@ import {
   type KeyValueStore,
 } from '../src/platform/persistence';
 import { SwimControls } from '../src/ui/swim-controls';
+import { bindShortcuts } from '../src/ui/keyboard';
 
 const stateAt = () => createSwimState(1, 0.02, 0.4, vec(), vec(0, 0.6, 0));
 
@@ -83,6 +84,11 @@ describe('open-water swim sandbox', () => {
     stepSwim(state, { ...idleInput(), release: true }, 0.05);
     expect(state.controlled).toBeNull();
     expect(state.blend).toBeLessThan(1);
+    const previous = state.blend;
+    for (let i = 0; i < 80; i++) stepSwim(state, idleInput(), 0.05);
+    expect(state.controlled).toBeNull();
+    expect(state.blend).toBeLessThan(previous);
+    expect(state.blend).toBe(0);
   });
 
   it('rejects oversized batches and out-of-world snapshots', () => {
@@ -313,6 +319,31 @@ describe('swim worker and link', () => {
     closed.advance(0.05, drive());
     expect(closed.view.animals[0].x).toBe(kept);
 
+    let late: (value: SwimResponse | null) => void = () => undefined;
+    const returning = new SwimLink(
+      stateAt(),
+      () =>
+        new Promise((resolve) => {
+          late = resolve;
+        }),
+    );
+    returning.advance(0.05, { ...drive(), select: 'jellyfish' });
+    const open = returning.pump(true);
+    returning.abandon();
+    returning.advance(0.05, { ...idleInput(), release: true });
+    expect(returning.view.controlled).toBeNull();
+    expect(returning.view.blend).toBeLessThan(1);
+    const keptBlend = returning.view.blend;
+    late({
+      ok: true,
+      seq: 1,
+      state: { ...stateAt(), controlled: 'jellyfish', blend: 1, freed: true },
+    });
+    await open;
+    expect(returning.status).not.toBe('live');
+    expect(returning.view.controlled).toBeNull();
+    expect(returning.view.blend).toBeCloseTo(keptBlend, 5);
+
     const huge = new Response(
       JSON.stringify({ ok: true, pad: 'x'.repeat(9000) }),
     );
@@ -371,5 +402,73 @@ describe('swim persistence and keys', () => {
     expect(controls.read().yaw).toBeLessThan(0);
     controls.releaseOwnership();
     expect(controls.read().forward).toBe(0);
+  });
+
+  it('selects from key or numpad events and Escape releases once', () => {
+    const target = new EventTarget();
+    const controls = new SwimControls();
+    controls.bind(target);
+    const press = (
+      init: Record<string, unknown>,
+      node: EventTarget = target,
+    ): void => {
+      const event = new Event('keydown', { cancelable: true });
+      Object.assign(event, {
+        code: '',
+        key: '',
+        repeat: false,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        isComposing: false,
+        ...init,
+      });
+      if (node !== target)
+        Object.defineProperty(event, 'target', { value: node });
+      target.dispatchEvent(event);
+    };
+    press({ key: '2' });
+    expect(controls.read().select).toBe('manta');
+    press({ code: 'Numpad3', key: '3' });
+    expect(controls.read().select).toBe('hammerhead');
+    press({ key: '1', code: 'Digit1', repeat: true });
+    expect(controls.read().select).toBeNull();
+    press({ key: '1', ctrlKey: true });
+    expect(controls.read().select).toBeNull();
+    press({ key: '3' }, { tagName: 'INPUT' } as unknown as EventTarget);
+    expect(controls.read().select).toBeNull();
+    press({ key: 'w' });
+    expect(controls.read().forward).toBe(1);
+    const lift = new Event('keyup');
+    Object.assign(lift, { key: 'w', code: '' });
+    target.dispatchEvent(lift);
+    expect(controls.read().forward).toBe(0);
+
+    let escapes = 0;
+    const keys = new EventTarget();
+    bindShortcuts(keys, {
+      escape: () => {
+        escapes++;
+        return true;
+      },
+      hide: () => undefined,
+      sound: () => undefined,
+      fullscreen: () => undefined,
+      pulse: () => undefined,
+    });
+    const escape = new Event('keydown');
+    Object.assign(escape, {
+      key: '',
+      code: 'Escape',
+      repeat: false,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      isComposing: false,
+    });
+    keys.dispatchEvent(escape);
+    Object.assign(escape, { repeat: true });
+    keys.dispatchEvent(escape);
+    expect(escapes).toBe(1);
   });
 });

@@ -10,7 +10,30 @@ const SELECT: Record<string, SwimSpecies> = {
   Digit1: 'jellyfish',
   Digit2: 'manta',
   Digit3: 'hammerhead',
+  Numpad1: 'jellyfish',
+  Numpad2: 'manta',
+  Numpad3: 'hammerhead',
 };
+
+const KEY_CODE: Record<string, string> = {
+  w: 'KeyW',
+  a: 'KeyA',
+  s: 'KeyS',
+  d: 'KeyD',
+  q: 'KeyQ',
+  e: 'KeyE',
+  arrowup: 'ArrowUp',
+  arrowdown: 'ArrowDown',
+  arrowleft: 'ArrowLeft',
+  arrowright: 'ArrowRight',
+};
+
+/** Code when present, otherwise the character a keyboard actually delivered. */
+function controlCode(event: KeyboardEvent): string {
+  if (event.code && event.code !== 'Unidentified') return event.code;
+  const key = typeof event.key === 'string' ? event.key.toLowerCase() : '';
+  return KEY_CODE[key] ?? '';
+}
 
 /** Held swim keys and mouse look. Releasing the window clears ownership. */
 export class SwimControls {
@@ -68,30 +91,43 @@ export class SwimControls {
         return;
       if (isEditable(event.target)) return;
       if (event.repeat) return;
-      const species = SELECT[event.code];
-      if (species) {
+      const code = controlCode(event);
+      const key = typeof event.key === 'string' ? event.key : '';
+      const species =
+        SELECT[code] ??
+        (key === '1' || key === '2' || key === '3'
+          ? SELECT[`Digit${key}`]
+          : undefined);
+      if (
+        species &&
+        (!event.code ||
+          event.code === 'Unidentified' ||
+          event.code in SELECT ||
+          event.code.startsWith('Digit') ||
+          event.code.startsWith('Numpad'))
+      ) {
         this.choose(species);
         return;
       }
       if (
-        event.code === 'KeyW' ||
-        event.code === 'KeyA' ||
-        event.code === 'KeyS' ||
-        event.code === 'KeyD' ||
-        event.code === 'ArrowUp' ||
-        event.code === 'ArrowDown' ||
-        event.code === 'ArrowLeft' ||
-        event.code === 'ArrowRight' ||
-        event.code === 'KeyQ' ||
-        event.code === 'KeyE'
+        code === 'KeyW' ||
+        code === 'KeyA' ||
+        code === 'KeyS' ||
+        code === 'KeyD' ||
+        code === 'ArrowUp' ||
+        code === 'ArrowDown' ||
+        code === 'ArrowLeft' ||
+        code === 'ArrowRight' ||
+        code === 'KeyQ' ||
+        code === 'KeyE'
       ) {
         event.preventDefault();
-        this.held.add(event.code);
+        this.held.add(code);
       }
     };
     const up = (raw: Event): void => {
       const event = raw as KeyboardEvent;
-      this.held.delete(event.code);
+      this.held.delete(controlCode(event));
     };
     target.addEventListener('keydown', down);
     target.addEventListener('keyup', up);

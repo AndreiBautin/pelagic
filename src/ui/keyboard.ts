@@ -45,7 +45,11 @@ export function bindShortcuts(
     const event = raw as KeyboardEvent;
     if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey)
       return;
-    if (event.key === 'Escape') {
+    if (
+      event.key === 'Escape' ||
+      event.key === 'Esc' ||
+      event.code === 'Escape'
+    ) {
       if (!event.repeat) handlers.escape();
       return;
     }

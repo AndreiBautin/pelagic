@@ -51,15 +51,25 @@ export function connectPilot(
   }
   const linkLabel = document.getElementById('swim-link');
   const pulseLabel = document.getElementById('pulse-label');
+  let reportedDown = false;
   const showLink = (): void => {
-    if (!linkLabel) return;
-    const text =
-      link.status === 'live'
-        ? 'Swim link live'
-        : link.status === 'unavailable'
-          ? 'Swim link unavailable. Last positions kept.'
-          : 'Swim link idle';
-    if (linkLabel.textContent !== text) linkLabel.textContent = text;
+    if (linkLabel) {
+      const text =
+        link.status === 'live'
+          ? 'Swim link live'
+          : link.status === 'unavailable'
+            ? 'Swim link unavailable. Last positions kept.'
+            : 'Swim link idle';
+      if (linkLabel.textContent !== text) linkLabel.textContent = text;
+    }
+    if (link.status === 'unavailable') {
+      if (!reportedDown) {
+        reportedDown = true;
+        announce('Swim link unavailable. Last positions kept.');
+      }
+      return;
+    }
+    reportedDown = false;
   };
   const link = new SwimLink(fresh, async (body, signal) => {
     const response = await fetch('/api/swim', {

@@ -396,6 +396,10 @@ export class OceanScene {
       .add(VIEW.target);
     this.controls.target.copy(VIEW.target);
     this.controls.update();
+    if (this.scenicCamera.ready) {
+      this.scenicCamera.position.copy(this.camera.position);
+      this.scenicCamera.target.copy(this.controls.target);
+    }
   }
   capture(): CaptureResult {
     try {
