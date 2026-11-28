@@ -1,13 +1,32 @@
 import * as THREE from 'three';
 import { OceanLife, type Animal, type OceanObject } from '../simulation/ocean';
 import { seededRandom } from '../simulation/math';
-import { tissueVertex, tissueFragment } from './shaders';
+import {
+  marginRing,
+  radialCanals,
+  scallopedBell,
+  supportingFilaments,
+  type CurveMesh,
+  type FilamentMesh,
+  type SurfaceMesh,
+} from './jelly-geometry';
+import {
+  filamentFragment,
+  filamentVertex,
+  tissueFragment,
+  tissueVertex,
+} from './shaders';
 
 function disposeObject(root: THREE.Object3D): void {
   const geometries = new Set<THREE.BufferGeometry>(),
     materials = new Set<THREE.Material>();
   root.traverse((object) => {
-    if (object instanceof THREE.Mesh) {
+    // Lines (including the removed tank edges) and points own GPU buffers too.
+    if (
+      object instanceof THREE.Mesh ||
+      object instanceof THREE.Line ||
+      object instanceof THREE.Points
+    ) {
       geometries.add(object.geometry);
       for (const material of Array.isArray(object.material)
         ? object.material
@@ -106,64 +125,6 @@ export class OceanRenderer {
     );
     this.pellets.frustumCulled = false;
     this.root.add(this.pellets);
-    this.makeTank();
-  }
-  private makeTank(): void {
-    const sand = new THREE.ShaderMaterial({
-      uniforms: { uTime: this.clock },
-      vertexShader: `varying vec3 vWorld;void main(){vWorld=(modelMatrix*vec4(position,1.0)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-      fragmentShader: `varying vec3 vWorld;uniform float uTime;void main(){vec2 p=vWorld.xz;float grain=fract(sin(dot(floor(p*180.0),vec2(12.9898,78.233)))*43758.5453);float a=sin(p.x*4.0+sin(p.y*3.2+uTime*.22))+sin(p.y*4.7+sin(p.x*2.6-uTime*.19));float caustic=pow(1.0-abs(sin(a*2.0)),12.0);vec3 col=vec3(.055,.13,.16)+vec3(.04,.08,.09)*grain+vec3(.12,.29,.33)*caustic*.5;gl_FragColor=vec4(col,1.0);}`,
-    });
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(13, 8), sand);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -3.6;
-    this.root.add(floor);
-    const base = new THREE.Mesh(
-      new THREE.BoxGeometry(13.5, 0.18, 8.5),
-      new THREE.MeshStandardMaterial({
-        color: 0x091820,
-        metalness: 0.7,
-        roughness: 0.3,
-      }),
-    );
-    base.position.y = -3.72;
-    this.root.add(base);
-    const glass = new THREE.Mesh(
-      new THREE.BoxGeometry(13, 7.2, 8),
-      new THREE.MeshPhysicalMaterial({
-        color: 0x328699,
-        roughness: 0.1,
-        metalness: 0,
-        transparent: true,
-        opacity: 0.035,
-        side: THREE.BackSide,
-        depthWrite: false,
-      }),
-    );
-    this.root.add(glass);
-    const water = new THREE.Mesh(
-      new THREE.PlaneGeometry(13, 8),
-      new THREE.ShaderMaterial({
-        uniforms: { uTime: this.clock },
-        vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-        fragmentShader: `varying vec2 vUv;uniform float uTime;void main(){float wave=sin(vUv.x*70.0+sin(vUv.y*25.0+uTime*.6))*sin(vUv.y*48.0-uTime*.4);gl_FragColor=vec4(.15,.5,.63,.025+pow(abs(wave),14.0)*.14);}`,
-        transparent: true,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
-    );
-    water.position.y = 3.6;
-    water.rotation.x = -Math.PI / 2;
-    this.root.add(water);
-    const edges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(13, 7.2, 8)),
-      new THREE.LineBasicMaterial({
-        color: 0x2d6d7a,
-        transparent: true,
-        opacity: 0.3,
-      }),
-    );
-    this.root.add(edges);
   }
   private makeProp(object: OceanObject): THREE.Group {
     const group = new THREE.Group(),
@@ -308,77 +269,127 @@ export class OceanRenderer {
     this.root.add(group);
     return group;
   }
+  private surfaceGeometry(mesh: SurfaceMesh): THREE.BufferGeometry {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(mesh.positions, 3),
+    );
+    geometry.setAttribute('uv', new THREE.BufferAttribute(mesh.uvs, 2));
+    geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+  private curveGeometry(mesh: CurveMesh): THREE.BufferGeometry {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(mesh.positions, 3),
+    );
+    geometry.setAttribute('normal', new THREE.BufferAttribute(mesh.normals, 3));
+    geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+    return geometry;
+  }
+  private tissueMaterial(
+    pulseAge: { value: number },
+    inner: number,
+  ): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
+      vertexShader: tissueVertex,
+      fragmentShader: tissueFragment,
+      uniforms: {
+        uTime: this.clock,
+        uGlow: { value: 0.85 },
+        uPulseAge: pulseAge,
+        uTint: { value: new THREE.Color(0.22, 0.62, 1) },
+        uInner: { value: inner },
+      },
+      transparent: true,
+      side: inner < 1 ? THREE.BackSide : THREE.DoubleSide,
+      depthWrite: false,
+    });
+  }
   private makeJelly(animal: Animal): THREE.Group {
     const group = new THREE.Group();
-    const geometry = new THREE.SphereGeometry(
-      1,
-      48,
-      28,
-      0,
-      Math.PI * 2,
-      0,
-      Math.PI * 0.55,
+    const pulseAge = { value: 100 };
+    const bellGeometry = this.surfaceGeometry(scallopedBell());
+    const outer = new THREE.Mesh(
+      bellGeometry,
+      this.tissueMaterial(pulseAge, 1),
     );
-    geometry.scale(1, 0.75, 1);
-    const uv = geometry.getAttribute('uv');
-    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
-    const bell = new THREE.Mesh(
-      geometry,
-      new THREE.ShaderMaterial({
-        vertexShader: tissueVertex,
-        fragmentShader: tissueFragment,
-        uniforms: {
-          uTime: this.clock,
-          uGlow: { value: 0.8 },
-          uPulseAge: { value: 100 },
-          uTint: { value: new THREE.Color(0.3, 0.55, 1) },
-          uInner: { value: 1 },
-        },
-        transparent: true,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
+    outer.renderOrder = 4;
+    group.add(outer);
+    const inner = new THREE.Mesh(
+      bellGeometry,
+      this.tissueMaterial(pulseAge, 0.32),
     );
-    group.add(bell);
-    for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI * 2;
-      const points = Array.from(
-        { length: 25 },
-        (_, j) =>
-          new THREE.Vector3(
-            Math.cos(angle) * 0.96 + Math.sin(j * 0.15 + angle) * j * 0.006,
-            -0.14 - j * 0.105,
-            Math.sin(angle) * 0.96,
-          ),
-      );
-      const geometry = new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3(points),
-        24,
-        0.012,
-        4,
-        false,
-      );
-      const material = new THREE.MeshBasicMaterial({
-        color: i % 3 ? 0x509ecb : 0x9b79d2,
-        transparent: true,
-        opacity: 0.65,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      material.onBeforeCompile = (shader) => {
-        shader.uniforms.uOceanTime = this.clock;
-        shader.vertexShader =
-          'uniform float uOceanTime;\n' + shader.vertexShader;
-        shader.vertexShader = shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\ntransformed.x+=sin(position.y*2.0+uOceanTime*.7)*abs(position.y)*.07;transformed.z+=cos(position.y*1.5+uOceanTime*.5)*abs(position.y)*.06;',
-        );
-      };
-      group.add(new THREE.Mesh(geometry, material));
-    }
+    inner.scale.set(0.94, 0.9, 0.94);
+    inner.position.y = 0.012;
+    inner.renderOrder = 3;
+    group.add(inner);
+    const accent = new THREE.MeshBasicMaterial({
+      color: 0x6bbce3,
+      transparent: true,
+      opacity: 0.4,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(this.curveGeometry(marginRing()), accent);
+    ring.renderOrder = 5;
+    group.add(ring);
+    const canals = new THREE.Mesh(this.curveGeometry(radialCanals()), accent);
+    canals.renderOrder = 2;
+    group.add(canals);
+    for (const filament of supportingFilaments())
+      group.add(this.filamentMesh(filament, pulseAge));
+    group.userData.pulseAge = pulseAge;
     group.scale.setScalar(animal.size);
     this.root.add(group);
     return group;
+  }
+  private filamentMesh(
+    filament: FilamentMesh,
+    pulseAge: { value: number },
+  ): THREE.Mesh {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(filament.positions, 3),
+    );
+    geometry.setAttribute(
+      'normal',
+      new THREE.BufferAttribute(filament.normals, 3),
+    );
+    geometry.setAttribute(
+      'along',
+      new THREE.BufferAttribute(filament.along, 1),
+    );
+    geometry.setAttribute(
+      'strand',
+      new THREE.BufferAttribute(filament.strand, 1),
+    );
+    geometry.setIndex(new THREE.BufferAttribute(filament.indices, 1));
+    const mesh = new THREE.Mesh(
+      geometry,
+      new THREE.ShaderMaterial({
+        vertexShader: filamentVertex,
+        fragmentShader: filamentFragment,
+        uniforms: {
+          uTime: this.clock,
+          uPulseAge: pulseAge,
+          uGlow: { value: 0.85 },
+          uTint: { value: new THREE.Color(0.22, 0.62, 1) },
+          uOral: { value: filament.oral ? 1 : 0 },
+        },
+        side: THREE.DoubleSide,
+        transparent: true,
+        depthWrite: false,
+        blending: filament.oral ? THREE.NormalBlending : THREE.AdditiveBlending,
+      }),
+    );
+    mesh.frustumCulled = false;
+    mesh.renderOrder = filament.oral ? 1 : 2;
+    return mesh;
   }
   update(): void {
     this.clock.value = this.life.time;
@@ -460,15 +471,14 @@ export class OceanRenderer {
           points.needsUpdate = true;
           body.geometry.computeVertexNormals();
         } else {
-          const pulse = Math.pow(
-            (Math.sin(this.life.time * 2.1 + animal.id) + 1) * 0.5,
-            3,
-          );
+          const wave = (Math.sin(this.life.time * 2.1 + animal.id) + 1) * 0.5;
+          const pulse = Math.pow(wave, 3);
           group.scale.set(
             size * (1 - pulse * 0.13),
             size * (1 + pulse * 0.1),
             size * (1 - pulse * 0.13),
           );
+          (group.userData.pulseAge as { value: number }).value = wave * 1.6;
         }
       }
     }
