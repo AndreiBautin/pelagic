@@ -50,7 +50,8 @@ and planted violations enforce module direction and ambient-service rules.
    not rigid-body collision or marine behavior.
    `render/open-water.ts` applies one uniform world scale and maps each model's
    local +Z onto the tangent before banking about that axis. It then owns
-   `MantaRay` and `Hammerhead` under a common group. Model updates articulate
+   `MantaRay` (`render/manta.ts`) and `Hammerhead` (`render/hammerhead.ts`),
+   constructed by the scene, under a common group. Model updates articulate
    only local wings/tail; they never change their root transforms or run a loop.
    Three isolated seeded streams keep each model's construction and path phase
    independent of the other model's buffer/detail changes.
@@ -110,7 +111,7 @@ claims the browser wrote a file. Capture preserves simulation and camera state.
 
 ## Deliberate limits
 
-This is an artistic organism, not a scientific species model or fluid solver.
+This is an artistic scene, not a scientific species model or fluid solver.
 Organic surface detail is analytic and translucent rendering is approximate.
 Unit tests protect topology, finite state, anchors, input/focus and lifecycle;
 they cannot establish visual quality, compositor output or physical audio.

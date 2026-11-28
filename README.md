@@ -7,7 +7,7 @@ No account, data collection or backend.
 
 [Meet PELAGIC](https://pelagic.andreibautin94.chatgpt.site/)
 
-Drag to orbit, scroll to inspect and click to pulse. Sixty-eight constrained
+Drag to orbit, scroll to inspect and click to pulse. The jellyfish's sixty-eight constrained
 appendages carry the surfaces and traveling light. The bell has 20,000 seeded
 points, with another 12,224 motes following the physical appendages. Adaptive resolution,
 optional synthesized sound and PNG captures remain available. Light pulse

@@ -6,6 +6,23 @@ browser-free simulation and restrictions on ambient services actually fail.
 
 ## Silent failures protected
 
+- `open-water.test.ts` checks the selected pair's separation over a complete
+  loop, finite retained pose records, unit tangent headings, smooth forward
+  travel, frame-history independence and ignored malformed samples.
+  `open-water-view.test.ts` checks exactly one world scale, local +Z alignment,
+  full-loop upright orientation, a margin beyond the manta's actual maximum
+  wingspan, and horizontal camera coverage at wide/square/portrait aspect ratios.
+  The upright test protects a roll-flip bug missed by forward alignment alone.
+  `random.test.ts` protects reproducible mixed model seeds and isolation from
+  how many random samples another model consumes.
+- `manta.test.ts` protects the closed mirrored disc, wing thickness/smooth
+  normals, outward winding, cephalic-lobe/eye/tail landmarks, bounded travelling
+  wing-wave gradients, resource/seed determinism and shared uniform identities.
+  `hammerhead.test.ts` protects head/body/fin landmarks, finite indexed buffers,
+  stable head versus sweeping tail, curved/tapered fin tips and noncoplanar
+  fin thickness, and reused GPU buffers. Model tests establish
+  structural invariants; they do not establish recognition or beauty.
+
 - `simulation.test.ts` checks fixed-step equivalence, contraction, literal bell
   landmarks, exact roots, finite state, bounded stretch, pulse timing and
   expiration, malformed input and catch-up limits. A dedicated 68-chain test

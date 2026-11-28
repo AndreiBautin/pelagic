@@ -1,4 +1,75 @@
-# Current acceptance: Spectral Bloom, November 27
+# Current acceptance: manta and hammerhead in open water, November 27
+
+The user explicitly chose one manta ray and one hammerhead to accompany the
+approved Spectral Bloom jellyfish in the same scene. The new composition has
+exactly those three animals, with no aquarium, walls, floor, food, population
+picker, Add life controls or automatic camera orbit. The solo version remains
+on `preserve/spectral-bloom-before-companions`. Other apps and the portfolio
+preview are unchanged; this is a local revision, not a hosted deployment.
+
+Claude's manta commit `7a51446` and Grok's hammerhead commit `0fad841` were
+verified and integrated. The manta has a closed curved airfoil disc, domed body,
+cephalic lobes, eyes, whip tail and restrained dorsal specks. Its wing and tail
+waves run in the shaders. The hammerhead has a thick scalloped cephalofoil,
+tapered body, eyes, five gill grooves, swept fins and a lateral caudal stroke.
+Both are opaque, analytically lit models with local +Z forward and +Y up.
+
+Root added two explicit deterministic paths and a composition adapter. It
+applies one scale and an upright tangent basis before banking; all articulation
+and paths use the same simulation clock as the jellyfish. Reset framing does
+not replace that clock. The wider camera and aspect-based fit preserve room
+for companions; camera changes never start an automatic orbit.
+
+## Findings that changed the implementation
+
+The first native WebGL check showed the shark too bright and several fins
+reading as square plates. Root aligned its lighting with the manta's world
+light, anchored its paint to local anatomy and quieted the belly, rim and sheen.
+Grok's verified correction `2d617cd` replaced the straight blade lofts with
+curved leading/trailing edges converging at pointed tips and closed airfoil
+thickness along each blade's normal. The later native view showed the swept
+pectoral/dorsal fins and forked tail rather than the earlier flag-like ends.
+
+Claude's frozen composition review caught a roll flip missed by the original
+forward-direction test: minimal rotation from +Z does not preserve world up.
+The adapter now constructs an orthonormal heading/world-up basis, then banks.
+It also flagged manta wings passing too near the marginal light. Larger path
+radii now leave clearance beyond the actual maximum seeded wingspan. New
+full-loop tests catch both old implementations. Mixed fork seeds avoid adjacent
+LCG samples and preserve construction-draw isolation. A follow-up independent
+review accepted these fixes with no remaining concrete blocker.
+
+Signed Gaussian arguments in active shaders now square by multiplication,
+avoiding undefined GLSL `pow` inputs. Companion geometry and buffers stay
+bounded, and existing traversal covers their shared materials and point clouds.
+The build separates the cached Three.js vendor chunk instead of increasing
+the bundle warning threshold.
+
+## Observed native checks and limits
+
+Native Chrome refreshed the existing fullscreen tab at port 4392. The actual
+WebGL composition rendered all three animals, their depth ordering, manta
+wing movement and hammerhead tail stroke. Orbiting to higher angles showed
+the manta disc and hammerhead cephalofoil as three-dimensional shapes; the
+corrected fin silhouette rendered after integration. The settings disclosure
+opened and closed, and an app-local observation reported `60 fps / 100%
+resolution` with all three present. This is not a benchmark or universal
+device guarantee. The final committed version is refreshed again at delivery.
+
+Camera-reset clicks through the native automation produced inconsistent
+observations after orbiting, so this pass does not claim a verified native
+reset result. The reset handler and aspect-aware camera function remain
+source-reviewed; final presentation is restored by refresh. No mobile/touch,
+physical portrait window, other GPU, OS reduced-motion change, physical audio
+or actual download was checked. These are authored paths and artistic materials,
+not scientific behavior, full fluid dynamics or rigid-body collision proofs.
+
+The integrating `npm run verify` passes strict typecheck, lint, formatting,
+seven planted architecture violations, 127 tests in 21 files and the production
+build. Unit tests protect actual topology, coordinates, motion and resources;
+native checks supply the separate evidence for shader compilation and rendering.
+
+## Earlier acceptance: solo Spectral Bloom
 
 The approved revision emphasizes a broader particulate silhouette over bright
 anatomical lines. Claude's verified bell commit `3364ad4` and Grok's verified
