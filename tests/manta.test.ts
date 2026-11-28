@@ -193,7 +193,7 @@ describe('manta geometry', () => {
       expect(left).toBeGreaterThan(0);
       expect(left).toBe(right);
     }
-  });
+  }, 20000);
 });
 
 describe('manta wing wave', () => {

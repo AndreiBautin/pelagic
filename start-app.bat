@@ -17,7 +17,7 @@ if not exist "node_modules" (
 powershell -NoProfile -Command "Start-Process -WindowStyle Hidden -FilePath cmd.exe -ArgumentList '/c npm run dev' -WorkingDirectory '%PELAGIC_ROOT%'"
 set /a PELAGIC_WAIT=0
 :wait
-powershell -NoProfile -Command "try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:4392; if ($r.StatusCode -eq 200) { exit 0 } } catch {}; exit 1"
+powershell -NoProfile -Command "try { $u = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:4392/; $h = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 http://127.0.0.1:4392/api/health; if ($u.StatusCode -eq 200 -and $h.StatusCode -eq 200 -and $h.Content.Contains('pelagic-swim')) { exit 0 } } catch {}; exit 1"
 if not errorlevel 1 goto :ready
 set /a PELAGIC_WAIT+=1
 if !PELAGIC_WAIT! geq 30 (
