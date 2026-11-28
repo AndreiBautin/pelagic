@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import { buildHammerhead, HAMMERHEAD_MOTION } from './hammerhead-geometry';
 import { hammerheadFragment, hammerheadVertex } from './hammerhead-shader';
+import {
+  hammerheadCloudFragment,
+  hammerheadCloudVertex,
+  placeSpectral,
+  planSpectral,
+  type SpectralCloud,
+} from './hammerhead-spectral';
 
 export interface HammerheadUniforms {
   uTime: { value: number };
@@ -24,6 +31,11 @@ export class Hammerhead {
   private readonly flex: Float32Array;
   private readonly positionAttr: THREE.BufferAttribute;
   private readonly normalAttr: THREE.BufferAttribute;
+  private readonly cloud: SpectralCloud;
+  private readonly cloudPositions: Float32Array;
+  private readonly cloudNormals: Float32Array;
+  private readonly cloudPositionAttr: THREE.BufferAttribute;
+  private readonly cloudNormalAttr: THREE.BufferAttribute;
 
   constructor(uniforms: HammerheadUniforms, random: () => number) {
     const geometry = buildHammerhead(random);
@@ -58,14 +70,67 @@ export class Hammerhead {
         uViewportHeight: uniforms.uViewportHeight,
       },
       side: THREE.DoubleSide,
-      depthWrite: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+      premultipliedAlpha: true,
     });
     material.forceSinglePass = true;
     const body = new THREE.Mesh(buffer, material);
     body.frustumCulled = false;
     body.name = 'hammerhead-body';
+    this.cloud = planSpectral(geometry, random);
+    this.cloudPositions = new Float32Array(this.cloud.count * 3);
+    this.cloudNormals = new Float32Array(this.cloud.count * 3);
+    const pointsGeometry = new THREE.BufferGeometry();
+    this.cloudPositionAttr = new THREE.BufferAttribute(
+      this.cloudPositions,
+      3,
+    ).setUsage(THREE.DynamicDrawUsage);
+    this.cloudNormalAttr = new THREE.BufferAttribute(
+      this.cloudNormals,
+      3,
+    ).setUsage(THREE.DynamicDrawUsage);
+    pointsGeometry.setAttribute('position', this.cloudPositionAttr);
+    pointsGeometry.setAttribute('normal', this.cloudNormalAttr);
+    pointsGeometry.setAttribute(
+      'aFlex',
+      new THREE.BufferAttribute(this.cloud.flex, 1),
+    );
+    pointsGeometry.setAttribute(
+      'aPart',
+      new THREE.BufferAttribute(this.cloud.part, 1),
+    );
+    pointsGeometry.setAttribute(
+      'aSeed',
+      new THREE.BufferAttribute(this.cloud.seed, 1),
+    );
+    pointsGeometry.setAttribute(
+      'aSize',
+      new THREE.BufferAttribute(this.cloud.size, 1),
+    );
+    const cloudMaterial = new THREE.ShaderMaterial({
+      vertexShader: hammerheadCloudVertex,
+      fragmentShader: hammerheadCloudFragment,
+      uniforms: {
+        uTime: uniforms.uTime,
+        uPulseAge: uniforms.uPulseAge,
+        uGlow: uniforms.uGlow,
+        uTint: uniforms.uTint,
+        uPixelRatio: uniforms.uPixelRatio,
+        uViewportHeight: uniforms.uViewportHeight,
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      premultipliedAlpha: true,
+    });
+    cloudMaterial.forceSinglePass = true;
+    const points = new THREE.Points(pointsGeometry, cloudMaterial);
+    points.frustumCulled = false;
+    points.name = 'hammerhead-spectral';
     this.root.name = 'hammerhead';
-    this.root.add(body);
+    this.root.add(body, points);
     this.update(0);
   }
 
@@ -103,5 +168,14 @@ export class Hammerhead {
     }
     this.positionAttr.needsUpdate = true;
     this.normalAttr.needsUpdate = true;
+    placeSpectral(
+      this.cloud,
+      this.positions,
+      this.normals,
+      this.cloudPositions,
+      this.cloudNormals,
+    );
+    this.cloudPositionAttr.needsUpdate = true;
+    this.cloudNormalAttr.needsUpdate = true;
   }
 }

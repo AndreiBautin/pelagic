@@ -202,6 +202,65 @@ describe('hammerhead', () => {
     expect(bodyOf(shark).geometry.getAttribute('position').count).toBe(count);
   });
 
+  it('keeps a bounded spectral cloud on the moving body', () => {
+    const shared = uniforms();
+    const shark = new Hammerhead(shared, seededRandom(5));
+    const mesh = bodyOf(shark);
+    const points = shark.root.children[1] as THREE.Points;
+    expect(shark.root.children.length).toBeLessThan(8);
+    const meshCount = mesh.geometry.getAttribute('position').count;
+    const cloudAttr = points.geometry.getAttribute('position');
+    expect(cloudAttr.count).toBeGreaterThanOrEqual(28_000);
+    expect(cloudAttr.count).toBeLessThanOrEqual(38_000);
+    expect(meshCount + cloudAttr.count).toBeLessThan(100_000);
+    const material = points.material as THREE.ShaderMaterial;
+    expect(material.uniforms.uTime).toBe(shared.uTime);
+    expect(material.uniforms.uGlow).toBe(shared.uGlow);
+    expect(material.uniforms.uPulseAge).toBe(shared.uPulseAge);
+    expect(material.uniforms.uTint).toBe(shared.uTint);
+    expect(material.uniforms.uPixelRatio).toBe(shared.uPixelRatio);
+    expect(material.uniforms.uViewportHeight).toBe(shared.uViewportHeight);
+    expect(material.transparent).toBe(true);
+    expect(material.depthWrite).toBe(false);
+    const held = cloudAttr.array as Float32Array;
+    const rest = held.slice();
+    const head: number[] = [];
+    const tail: number[] = [];
+    for (let i = 0; i < cloudAttr.count; i++) {
+      const z = rest[i * 3 + 2]!;
+      if (z > 1.2) head.push(i);
+      if (z < -2.2) tail.push(i);
+      expect(Number.isFinite(rest[i * 3]! + rest[i * 3 + 1]! + z)).toBe(true);
+    }
+    expect(head.length).toBeGreaterThan(30);
+    expect(tail.length).toBeGreaterThan(30);
+    shark.update(1.1);
+    expect(cloudAttr.array).toBe(held);
+    expect(cloudAttr.count).toBe(rest.length / 3);
+    let headMove = 0;
+    let tailMove = 0;
+    for (const index of head) {
+      headMove = Math.max(
+        headMove,
+        Math.abs(held[index * 3]! - rest[index * 3]!),
+      );
+    }
+    for (const index of tail) {
+      tailMove = Math.max(
+        tailMove,
+        Math.abs(held[index * 3]! - rest[index * 3]!),
+      );
+    }
+    expect(headMove).toBeLessThan(0.02);
+    expect(tailMove).toBeGreaterThan(0.04);
+    const twin = new Hammerhead(uniforms(), seededRandom(5));
+    twin.update(1.1);
+    const other = (twin.root.children[1] as THREE.Points).geometry.getAttribute(
+      'position',
+    ).array as Float32Array;
+    expect(Array.from(held)).toEqual(Array.from(other));
+  });
+
   it('repeats the same seed exactly', () => {
     const first = new Hammerhead(uniforms(), seededRandom(11));
     const second = new Hammerhead(uniforms(), seededRandom(11));
