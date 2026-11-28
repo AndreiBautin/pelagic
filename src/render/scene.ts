@@ -5,13 +5,22 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Creature, type Filament } from '../simulation/creature';
-import { bellPoint } from '../simulation/math';
+import { bellPoint, seededRandom } from '../simulation/math';
 import { log } from '../platform/logger';
 import { requestPngDownload, type CaptureResult } from '../platform/capture';
 import * as shaders from './shaders';
+import { backdropClearColor } from './backdrop';
 import { OceanLife } from '../simulation/ocean';
 import { OceanRenderer } from './ocean';
 
+/** Flat display colour behind the encounter. */
+export const BACKDROP = 0x030907;
+const EXPOSURE = 1.15;
+/** One composition: the hero jellyfish centred, its companions around it. */
+const VIEW = {
+  position: new THREE.Vector3(3, 1.2, 10),
+  target: new THREE.Vector3(0, -0.8, 0),
+};
 type Tube = {
   filament: Filament;
   geometry: THREE.BufferGeometry;
@@ -44,12 +53,20 @@ export class OceanScene {
     THREE.MeshBasicMaterial
   >[] = [];
   private readonly light: THREE.Sprite;
-  private readonly particleMaterial: THREE.ShaderMaterial;
   private readonly ray = new THREE.Raycaster();
   private readonly plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   private readonly pointer = new THREE.Vector2();
   private readonly point = new THREE.Vector3();
-  private readonly skyMaterial: THREE.ShaderMaterial;
+  private readonly pixelRatio = { value: 1 };
+  private strandDust:
+    | {
+        geometry: THREE.BufferGeometry;
+        positions: Float32Array;
+        offsets: Float32Array;
+        filament: Uint16Array;
+        node: Uint16Array;
+      }
+    | undefined;
   private width = 1;
   private height = 1;
   readonly canvas: HTMLCanvasElement;
@@ -72,45 +89,41 @@ export class OceanScene {
       preserveDrawingBuffer: true,
     });
     this.renderer.setPixelRatio(pixelRatio);
-    this.renderer.setClearColor(0x01070c);
+    this.pixelRatio.value = this.renderer.getPixelRatio();
+    const [r, g, b] = backdropClearColor(BACKDROP, EXPOSURE);
+    this.renderer.setClearColor(
+      new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace),
+    );
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = EXPOSURE;
     this.renderer.debug.onShaderError = () => {
       log('renderer.shader_error', {}, 'error');
       throw new Error('Shader compilation failed');
     };
-    this.camera.position.set(3.2, 1.0, 9.0);
+    this.camera.position.copy(VIEW.position);
     this.controls = new OrbitControls(this.camera, canvas);
-    this.controls.target.set(0, -1.05, 0);
+    this.controls.target.copy(VIEW.target);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.055;
+    this.controls.dampingFactor = 0.06;
     this.controls.enablePan = false;
-    this.controls.minDistance = 6.5;
-    this.controls.maxDistance = 15;
-    this.controls.minPolarAngle = 0.4;
-    this.controls.maxPolarAngle = 2.5;
-    this.controls.autoRotate = true;
-    this.controls.autoRotateSpeed = 0.18;
-    this.skyMaterial = new THREE.ShaderMaterial({
-      vertexShader: shaders.waterVertex,
-      fragmentShader: shaders.waterFragment,
-      uniforms: { uTime: this.uniforms.uTime },
-      side: THREE.BackSide,
-      depthWrite: false,
-    });
-    const sky = new THREE.Mesh(
-      new THREE.SphereGeometry(32, 24, 16),
-      this.skyMaterial,
-    );
-    sky.renderOrder = -10;
-    this.scene.add(sky);
+    this.controls.zoomSpeed = 0.8;
+    this.controls.rotateSpeed = 0.7;
+    // Close enough to study the bell, far enough to take in the school.
+    this.controls.minDistance = 4.5;
+    this.controls.maxDistance = 22;
+    this.controls.minPolarAngle = 0.3;
+    this.controls.maxPolarAngle = 2.65;
+    // The camera moves only when the visitor drags or zooms.
+    this.controls.autoRotate = false;
     this.scene.add(this.heroGroup);
     this.heroGroup.add(this.creatureRoot);
     this.creatureRoot.add(this.bellRoot);
     this.makeBell();
     this.makeAnatomy();
+    this.makeBellDust();
     this.makeFilaments();
-    this.particleMaterial = this.makeParticles(random);
+    this.makeStrandDust();
+    this.makeParticles(random);
     for (let i = 0; i < 8; i++) {
       const ring = new THREE.Mesh(
         new THREE.RingGeometry(0.99, 1.0, 160),
@@ -143,7 +156,7 @@ export class OceanScene {
     this.scene.add(this.light);
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.65, 0.7, 0.55);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.6, 0.55, 0.5);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.controls.update();
@@ -193,11 +206,12 @@ export class OceanScene {
     geometry.computeVertexNormals();
     const material = new THREE.ShaderMaterial({
       vertexShader: shaders.tissueVertex,
-      fragmentShader: shaders.tissueFragment,
+      fragmentShader: shaders.heroBellFragment,
       uniforms: { ...this.uniforms, uInner: { value: 1 } },
       transparent: true,
       side: THREE.DoubleSide,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
     });
     const bell = new THREE.Mesh(geometry, material);
     bell.renderOrder = 4;
@@ -206,11 +220,12 @@ export class OceanScene {
       geometry,
       new THREE.ShaderMaterial({
         vertexShader: shaders.tissueVertex,
-        fragmentShader: shaders.tissueFragment,
-        uniforms: { ...this.uniforms, uInner: { value: 0.3 } },
+        fragmentShader: shaders.heroBellFragment,
+        uniforms: { ...this.uniforms, uInner: { value: 0.35 } },
         transparent: true,
         side: THREE.BackSide,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
       }),
     );
     inner.scale.set(0.95, 0.91, 0.95);
@@ -233,7 +248,7 @@ export class OceanScene {
       new THREE.MeshBasicMaterial({
         color: 0x6bbce3,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.38,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
@@ -254,9 +269,9 @@ export class OceanScene {
         );
       });
       const material = new THREE.MeshBasicMaterial({
-        color: i % 2 ? 0x9f76de : 0x62bde5,
+        color: i % 2 ? 0x9f76de : 0x7a8fe8,
         transparent: true,
-        opacity: 0.55,
+        opacity: 0.34,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
@@ -264,7 +279,7 @@ export class OceanScene {
         new THREE.TubeGeometry(
           new THREE.CatmullRomCurve3(points),
           80,
-          0.018,
+          0.012,
           6,
           false,
         ),
@@ -291,7 +306,7 @@ export class OceanScene {
         new THREE.MeshBasicMaterial({
           color: i % 3 ? 0x368ab5 : 0x9371ce,
           transparent: true,
-          opacity: 0.55,
+          opacity: 0.4,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         }),
@@ -299,6 +314,152 @@ export class OceanScene {
       canal.renderOrder = 2;
       this.bellRoot.add(canal);
     }
+  }
+  private dustMaterial(vertexShader: string): THREE.ShaderMaterial {
+    return new THREE.ShaderMaterial({
+      vertexShader,
+      fragmentShader: shaders.dustFragment,
+      uniforms: {
+        uTime: this.uniforms.uTime,
+        uGlow: this.uniforms.uGlow,
+        uPulseAge: this.uniforms.uPulseAge,
+        uTint: this.uniforms.uTint,
+        uPixelRatio: this.pixelRatio,
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+  }
+  /** Luminous point dust over the bell and around the four gonads. */
+  private makeBellDust(): void {
+    const random = seededRandom(0x5e11),
+      bell = 2200,
+      gonads = 360,
+      count = bell + gonads,
+      span = 1 - Math.cos(1.77);
+    const positions = new Float32Array(count * 3),
+      uvs = new Float32Array(count * 2),
+      seeds = new Float32Array(count),
+      kinds = new Float32Array(count);
+    for (let i = 0; i < bell; i++) {
+      // Even over the cap's area, with a quarter gathered on the margin.
+      const u = random(),
+        t =
+          random() < 0.25
+            ? 0.86 + random() * 0.14
+            : Math.acos(1 - random() * span) / 1.77,
+        p = bellPoint(u * Math.PI * 2, t),
+        lift = 1 + (random() - 0.5) * 0.012;
+      positions.set([p.x * lift, p.y, p.z * lift], i * 3);
+      uvs.set([u, t], i * 2);
+      seeds[i] = random();
+    }
+    for (let i = 0; i < gonads; i++) {
+      const k = bell + i,
+        angle = ((i % 4) / 4) * Math.PI * 2 + Math.PI / 4,
+        a = random() * Math.PI * 2,
+        radius = 0.19 + 0.055 * Math.cos(a * 3),
+        jitter = () => (random() - 0.5) * 0.03;
+      positions.set(
+        [
+          Math.cos(angle) * 0.27 + Math.cos(a) * radius + jitter(),
+          0.55 + Math.sin(a * 2) * 0.075 + jitter(),
+          Math.sin(angle) * 0.27 + Math.sin(a) * radius + jitter(),
+        ],
+        k * 3,
+      );
+      uvs.set([0, 0.6], k * 2);
+      seeds[k] = random();
+      kinds[k] = 1;
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('aUv', new THREE.BufferAttribute(uvs, 2));
+    geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+    geometry.setAttribute('aKind', new THREE.BufferAttribute(kinds, 1));
+    const dust = new THREE.Points(
+      geometry,
+      this.dustMaterial(shaders.bellDustVertex),
+    );
+    dust.renderOrder = 5;
+    this.bellRoot.add(dust);
+  }
+  /** Fine beads riding every simulated tentacle and oral arm chain. */
+  private makeStrandDust(): void {
+    const random = seededRandom(0x7e47),
+      filaments = this.creature.filaments;
+    let count = 0;
+    for (const f of filaments) count += f.points.length * (f.oral ? 3 : 1);
+    const positions = new Float32Array(count * 3),
+      offsets = new Float32Array(count * 3),
+      along = new Float32Array(count),
+      seeds = new Float32Array(count),
+      kinds = new Float32Array(count),
+      filament = new Uint16Array(count),
+      node = new Uint16Array(count);
+    let k = 0;
+    filaments.forEach((f, index) => {
+      const n = f.points.length;
+      for (let j = 0; j < n; j++)
+        for (let copy = 0; copy < (f.oral ? 3 : 1); copy++, k++) {
+          const spread = f.oral ? 0.11 : 0.005;
+          offsets.set(
+            [
+              (random() - 0.5) * spread * 2,
+              (random() - 0.5) * spread,
+              (random() - 0.5) * spread * 2,
+            ],
+            k * 3,
+          );
+          along[k] = j / (n - 1);
+          seeds[k] = random();
+          kinds[k] = f.oral ? 1 : 0;
+          filament[k] = index;
+          node[k] = j;
+        }
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage),
+    );
+    geometry.setAttribute('aAlong', new THREE.BufferAttribute(along, 1));
+    geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+    geometry.setAttribute('aKind', new THREE.BufferAttribute(kinds, 1));
+    const dust = new THREE.Points(
+      geometry,
+      this.dustMaterial(shaders.strandDustVertex),
+    );
+    dust.frustumCulled = false;
+    dust.renderOrder = 3;
+    this.heroGroup.add(dust);
+    this.strandDust = { geometry, positions, offsets, filament, node };
+  }
+  private updateStrandDust(time: number): void {
+    const dust = this.strandDust;
+    if (!dust) return;
+    const { positions, offsets, filament, node } = dust,
+      filaments = this.creature.filaments;
+    for (let k = 0; k < filament.length; k++) {
+      const f = filaments[filament[k]!]!,
+        j = node[k]!,
+        p = f.points[j]!,
+        t = j / (f.points.length - 1),
+        taper = Math.max(0.15, Math.pow(1 - t, 0.65)),
+        bulge = Math.sin(t * Math.PI);
+      // Oral beads follow the same artistic curl as the ribbon surfaces.
+      const curlX = f.oral
+          ? Math.sin(t * 13 + f.angle + time * 0.4) * bulge * 0.13
+          : 0,
+        curlZ = f.oral
+          ? Math.cos(t * 12 + f.angle + time * 0.35) * bulge * 0.1
+          : 0;
+      positions[k * 3] = p.x + curlX + offsets[k * 3]! * taper;
+      positions[k * 3 + 1] = p.y + offsets[k * 3 + 1]! * taper;
+      positions[k * 3 + 2] = p.z + curlZ + offsets[k * 3 + 2]! * taper;
+    }
+    dust.geometry.getAttribute('position').needsUpdate = true;
   }
   private makeFilaments(): void {
     for (let k = 0; k < this.creature.filaments.length; k++) {
@@ -348,7 +509,7 @@ export class OceanScene {
         side: THREE.DoubleSide,
         transparent: true,
         depthWrite: false,
-        blending: filament.oral ? THREE.NormalBlending : THREE.AdditiveBlending,
+        blending: THREE.AdditiveBlending,
       });
       const mesh = new THREE.Mesh(geometry, material);
       mesh.frustumCulled = false;
@@ -357,8 +518,8 @@ export class OceanScene {
       this.tubes.push({ filament, geometry, positions, normals, sides });
     }
   }
-  private makeParticles(random: () => number): THREE.ShaderMaterial {
-    const count = 1600,
+  private makeParticles(random: () => number): void {
+    const count = 700,
       positions = new Float32Array(count * 3),
       sizes = new Float32Array(count),
       phases = new Float32Array(count);
@@ -366,7 +527,7 @@ export class OceanScene {
       positions[i * 3] = (random() - 0.5) * 30;
       positions[i * 3 + 1] = (random() - 0.5) * 20;
       positions[i * 3 + 2] = (random() - 0.5) * 25;
-      sizes[i] = 0.2 + random() * 0.65;
+      sizes[i] = 0.2 + random() * 0.55;
       phases[i] = random();
     }
     const geometry = new THREE.BufferGeometry();
@@ -378,14 +539,13 @@ export class OceanScene {
       fragmentShader: shaders.particleFragment,
       uniforms: {
         uTime: this.uniforms.uTime,
-        uPixelRatio: { value: this.renderer.getPixelRatio() },
+        uPixelRatio: this.pixelRatio,
       },
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     this.scene.add(new THREE.Points(geometry, material));
-    return material;
   }
   private updateFilaments(time: number): void {
     const tangent = new THREE.Vector3(),
@@ -407,7 +567,7 @@ export class OceanScene {
           taper = Math.max(0.07, Math.pow(1 - t, 0.65));
         const radius = oral
           ? (0.055 + Math.sin(t * 24 + angle + time * 0.7) * 0.018) * taper
-          : 0.009 * taper;
+          : 0.0065 * taper;
         const twist = oral ? t * 15 + angle + Math.sin(time * 0.3) * 0.2 : 0;
         for (let s = 0; s < sides; s++) {
           const theta = (s / sides) * Math.PI * 2 + twist,
@@ -441,6 +601,7 @@ export class OceanScene {
       geometry.getAttribute('position').needsUpdate = true;
       geometry.getAttribute('normal').needsUpdate = true;
     }
+    this.updateStrandDust(time);
   }
   resize(
     width: number,
@@ -457,7 +618,7 @@ export class OceanScene {
     this.camera.updateProjectionMatrix();
     this.composer.setPixelRatio(ratio);
     this.composer.setSize(width, height);
-    this.particleMaterial.uniforms.uPixelRatio!.value = ratio;
+    this.pixelRatio.value = ratio;
   }
   pointAt(clientX: number, clientY: number): THREE.Vector3 {
     this.pointer.set(
@@ -485,7 +646,7 @@ export class OceanScene {
     for (let i = 0; i < this.rings.length; i++) {
       const ring = this.rings[i]!,
         ripple = c.ripples[i];
-      ring.visible = !!ripple && !this.ecosystem;
+      ring.visible = !!ripple;
       if (!ripple) continue;
       const age = c.time - ripple.start,
         radius = Math.max(0.01, age * 3.8);
@@ -498,45 +659,23 @@ export class OceanScene {
     this.controls.update();
     this.composer.render();
   }
+  /**
+   * Shows the companions around the hero. The hero keeps its full scale and
+   * place and the camera is never moved, so enabling life cannot jump the view.
+   */
   setEcosystem(enabled: boolean): void {
     this.ecosystem = enabled;
     if (enabled) {
       this.ocean.seedIfEmpty();
       this.oceanRenderer ??= new OceanRenderer(this.scene, this.ocean);
-      this.oceanRenderer.root.visible = true;
-      this.heroGroup.scale.setScalar(0.43);
-      this.heroGroup.position.set(-1.5, 1.35, 0);
       this.creature.attracted = false;
       this.setLight(this.creature.position, false);
-      this.controls.minDistance = 10;
-      this.controls.maxDistance = 32;
-      this.controls.autoRotate = false;
-      const portrait = this.width / this.height < 0.8;
-      this.camera.position.set(
-        portrait ? 12 : 9,
-        portrait ? 6 : 4,
-        portrait ? 24 : 15,
-      );
-      this.controls.target.set(0, -0.2, 0);
-      this.controls.update();
-    } else {
-      if (this.oceanRenderer) this.oceanRenderer.root.visible = false;
-      this.heroGroup.scale.setScalar(1);
-      this.heroGroup.position.set(0, 0, 0);
-      this.controls.minDistance = 6.5;
-      this.controls.maxDistance = 15;
-      this.resetCamera();
     }
+    if (this.oceanRenderer) this.oceanRenderer.root.visible = enabled;
   }
   resetCamera(): void {
-    if (this.ecosystem) {
-      this.camera.position.set(9, 4, 15);
-      this.controls.target.set(0, -0.2, 0);
-      this.controls.update();
-      return;
-    }
-    this.camera.position.set(3.2, 1.0, 9.0);
-    this.controls.target.set(0, -1.05, 0);
+    this.camera.position.copy(VIEW.position);
+    this.controls.target.copy(VIEW.target);
     this.controls.update();
   }
   capture(): CaptureResult {
