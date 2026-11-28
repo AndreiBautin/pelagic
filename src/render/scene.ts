@@ -17,7 +17,7 @@ import { particleVertex, particleFragment } from './shaders';
 export const BACKDROP = 0x030907;
 const EXPOSURE = 1.25;
 const VIEW = {
-  position: new THREE.Vector3(3.8, 3.6, 7.8),
+  position: new THREE.Vector3(3.2, 2.7, 8.4),
   target: new THREE.Vector3(0, -0.85, 0),
 };
 

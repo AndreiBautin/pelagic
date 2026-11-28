@@ -1,5 +1,26 @@
 # The encounter
 
+## Spectral Bloom
+
+The approved next direction is a luminous particulate organism, carrying forward
+the portfolio preview's strong silhouette rather than emphasizing anatomical
+diagram lines. A broader bell has depth from seeded surface and interior light;
+translucent tissue supports the particles. Four flowing oral arms and fine
+marginal strands carry coherent traveling light. Neither the body nor its arms
+become disconnected ambient confetti. Bloom must preserve turquoise, cyan and
+lilac detail rather than replacing it with white glare.
+
+The hero's breadth is 1.32 times the original. This belongs to Creature.scale,
+so both bell surfaces and physical chain roots follow the same contraction.
+Legacy creatures retain their original proportions. No independent render-only
+stretch should separate the bell from its appendages.
+
+This direction is distinct from the unselected Glass Cathedral (sculptural
+opalescent tissue) and Abyssal Crown (dark mass with an electric rim). It is one
+coherent presentation, not three color presets or a new mode picker.
+
+## Preserved interaction
+
 November 27 correction: the user rejected the multi-creature scene and asked
 for all visual effort to go into one exceptional jellyfish, substantially
 beyond the portfolio preview. Remove fish, rays, companions and Add life from

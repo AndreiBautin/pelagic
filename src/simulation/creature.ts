@@ -33,7 +33,9 @@ export class Creature {
   responses = 0;
   private accumulator = 0;
   private velocity = vec();
-  constructor(random: () => number, count = 36) {
+  private readonly breadth: number;
+  constructor(random: () => number, count = 36, breadth = 1) {
+    this.breadth = breadth;
     for (let i = 0; i < count + 4; i++) {
       const oral = i >= count;
       const angle = (oral ? (i - count) / 4 : i / count) * Math.PI * 2;
@@ -61,9 +63,9 @@ export class Creature {
   }
   get scale(): Vec3 {
     return vec(
-      1 - this.squeeze * 0.17,
+      this.breadth * (1 - this.squeeze * 0.17),
       1 + this.squeeze * 0.13,
-      1 - this.squeeze * 0.17,
+      this.breadth * (1 - this.squeeze * 0.17),
     );
   }
   anchor(angle: number, oral: boolean): Vec3 {

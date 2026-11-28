@@ -34,7 +34,7 @@ const fail = (): void => {
 };
 element('reload').addEventListener('click', () => window.location.reload());
 try {
-  const creature = new Creature(seededRandom(70421), 64);
+  const creature = new Creature(seededRandom(70421), 64, 1.32);
   creature.current = 0.75;
   // A bounded physical warm-up opens with flowing chains instead of a
   // perfectly straight initialization curtain. No wall-clock time is read.

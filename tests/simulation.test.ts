@@ -9,6 +9,22 @@ import {
 import { AdaptiveQuality } from '../src/simulation/quality';
 const create = () => new Creature(seededRandom(42), 8);
 describe('creature simulation', () => {
+  it('widens the hero and its actual roots together throughout contraction', () => {
+    const hero = new Creature(seededRandom(70421), 64, 1.32);
+    const original = new Creature(seededRandom(70421), 64);
+    for (let step = 0; step < 360; step++) {
+      hero.advance(1 / 90);
+      original.advance(1 / 90);
+      expect(hero.scale.x).toBeCloseTo(original.scale.x * 1.32, 12);
+      expect(hero.scale.z).toBeCloseTo(original.scale.z * 1.32, 12);
+      expect(hero.scale.y).toBe(original.scale.y);
+      for (const filament of hero.filaments) {
+        expect(filament.points[0]).toEqual(
+          hero.anchor(filament.angle, filament.oral),
+        );
+      }
+    }
+  });
   it('keeps the 68-chain hero finite and attached through sustained motion', () => {
     const creature = new Creature(seededRandom(70421), 64);
     creature.current = 1.2;
