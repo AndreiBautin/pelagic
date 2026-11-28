@@ -13,15 +13,19 @@ import { backdropClearColor } from './backdrop';
 import { JellyfishBell } from './jellyfish-bell';
 import { JellyfishFilaments } from './jellyfish-filaments';
 import { particleVertex, particleFragment } from './shaders';
+import { seededRandom } from '../simulation/math';
+import { MantaRay } from './manta';
+import { Hammerhead } from './hammerhead';
+import { OpenWaterView, openWaterFraming } from './open-water';
 
 export const BACKDROP = 0x030907;
 const EXPOSURE = 1.25;
 const VIEW = {
-  position: new THREE.Vector3(3.2, 2.7, 8.4),
+  position: new THREE.Vector3(4.8, 4.6, 13.5),
   target: new THREE.Vector3(0, -0.85, 0),
 };
 
-/** One organism; anatomy and appendages share actual simulation time. */
+/** The jellyfish and two selected companions share actual simulation time. */
 export class OceanScene {
   readonly canvas: HTMLCanvasElement;
   readonly creature: Creature;
@@ -41,6 +45,7 @@ export class OceanScene {
   };
   private readonly bell: JellyfishBell;
   private readonly filaments: JellyfishFilaments;
+  private readonly companions: OpenWaterView;
   private readonly output: OutputPass;
   private readonly antialias: ShaderPass;
   private readonly rings: THREE.Mesh<
@@ -56,6 +61,7 @@ export class OceanScene {
   private width = 1;
   private height = 1;
   private disposed = false;
+  private framingScale = 1;
   constructor(
     canvas: HTMLCanvasElement,
     creature: Creature,
@@ -103,13 +109,20 @@ export class OceanScene {
       RIGHT: THREE.MOUSE.ROTATE,
     };
     this.controls.minDistance = 3.8;
-    this.controls.maxDistance = 18;
+    this.controls.maxDistance = 45;
     this.controls.minPolarAngle = 0.2;
     this.controls.maxPolarAngle = 2.8;
     this.controls.autoRotate = false;
     this.bell = new JellyfishBell(this.uniforms, random);
     this.filaments = new JellyfishFilaments(creature, this.uniforms, random);
-    this.scene.add(this.bell.root, this.filaments.root);
+    const fork = (): (() => number) =>
+      seededRandom(Math.floor(random() * 0x1_0000_0000));
+    this.companions = new OpenWaterView(
+      new MantaRay(this.uniforms, fork()),
+      new Hammerhead(this.uniforms, fork()),
+      fork(),
+    );
+    this.scene.add(this.bell.root, this.filaments.root, this.companions.root);
     this.makeParticles(random);
     for (let i = 0; i < 8; i++) {
       const ring = new THREE.Mesh(
@@ -209,7 +222,16 @@ export class OceanScene {
     this.uniforms.uPixelRatio.value = ratio;
     this.uniforms.uViewportHeight.value = height;
     this.camera.aspect = width / height;
-    this.camera.fov = width / height < 0.8 ? 53 : 35;
+    const framing = openWaterFraming(this.camera.aspect);
+    this.camera.fov = framing.fov;
+    if (framing.scale !== this.framingScale) {
+      this.camera.position
+        .sub(this.controls.target)
+        .multiplyScalar(framing.scale / this.framingScale)
+        .add(this.controls.target);
+      this.framingScale = framing.scale;
+      this.controls.update();
+    }
     this.camera.updateProjectionMatrix();
     this.composer.setPixelRatio(ratio);
     this.composer.setSize(width, height);
@@ -241,6 +263,7 @@ export class OceanScene {
     const scale = c.scale;
     this.bell.root.scale.set(scale.x, scale.y, scale.z);
     this.filaments.update(c.time);
+    this.companions.update(c.time, c.position);
     for (let i = 0; i < this.rings.length; i++) {
       const ring = this.rings[i]!,
         ripple = c.ripples[i];
@@ -256,7 +279,11 @@ export class OceanScene {
     this.composer.render();
   }
   resetCamera(): void {
-    this.camera.position.copy(VIEW.position);
+    this.camera.position
+      .copy(VIEW.position)
+      .sub(VIEW.target)
+      .multiplyScalar(this.framingScale)
+      .add(VIEW.target);
     this.controls.target.copy(VIEW.target);
     this.controls.update();
   }

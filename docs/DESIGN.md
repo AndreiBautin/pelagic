@@ -19,12 +19,29 @@ This direction is distinct from the unselected Glass Cathedral (sculptural
 opalescent tissue) and Abyssal Crown (dark mass with an electric rim). It is one
 coherent presentation, not three color presets or a new mode picker.
 
-## Preserved interaction
+## The selected open-water companions
 
-November 27 correction: the user rejected the multi-creature scene and asked
-for all visual effort to go into one exceptional jellyfish, substantially
-beyond the portfolio preview. Remove fish, rays, companions and Add life from
-the active composition. Preserve the older ocean implementation in source.
+The user subsequently selected exactly one manta ray and one hammerhead to
+share this scene with the approved jellyfish. This supersedes the temporary
+no-companion direction below. Do not restore the earlier generic population,
+aquarium, enclosure, floor, mode switch or Add life controls. Both companions
+open immediately and remain in the same orbitable space.
+
+The manta has broad flexing wings and a graceful glide; the hammerhead has a
+recognizable cephalofoil, swept fins and lateral tail movement. Quiet sculptural
+surfaces and controlled edge light keep them distinct from the luminous jelly.
+Path tangents determine heading, with gentle banking. Deterministic offset
+paths stay separated around the jellyfish, without hard walls or teleporting
+resets. This is authored animation, not a marine ecosystem or collision solver.
+Reset view changes only the camera. Gentle motion slows the shared clock.
+
+## Earlier direction and preserved interaction
+
+Earlier on November 27, the user rejected the generic multi-creature scene and
+asked for all visual effort to go into one exceptional jellyfish, substantially
+beyond the portfolio preview. The generic fish, rays, companions and Add life
+were removed; the older ocean implementation remains in source. The later
+explicit manta/hammerhead selection above adds only those two authored animals.
 
 Use organic layered translucent anatomy, branching canals, delicate marginal
 frills and elaborate lace-like oral arms. Avoid a uniformly glowing wireframe

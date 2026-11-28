@@ -16,13 +16,15 @@ const common = /* glsl */ `
   float squeeze() { return pow((sin(uTime * 2.15) + 1.0) * 0.5, 3.0); }
   // Light from a response, travelling from the crown to the margin.
   float response(float k) {
-    return exp(-pow((k - uPulseAge * 1.3) * 7.0, 2.0)) *
+    float d = (k - uPulseAge * 1.3) * 7.0;
+    return exp(-d * d) *
       step(0.0, uPulseAge) * step(uPulseAge, 1.4);
   }
   // A beat of light that rides outward with every contraction.
   float beat(float k) {
     float front = fract(uTime * 2.15 / TAU + 0.2) * 1.25 - 0.1;
-    return exp(-pow((k - front) * 8.0, 2.0));
+    float d = (k - front) * 8.0;
+    return exp(-d * d);
   }
   float hash21(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed) * 43758.5453);
@@ -207,7 +209,8 @@ export const skirtFragment = /* glsl */ `
     float facing = abs(dot(n, normalize(vView)));
     float d = density(0.012, facing, 9.0);
     float flute = pow(0.5 + 0.5 * cos(64.0 * a), 10.0) * clamp(1.0 - fwidth(a * 64.0) * 0.5, 0.0, 1.0);
-    float lip = exp(-pow((edge - s) / 0.045, 2.0));
+    float lipDistance = (edge - s) / 0.045;
+    float lip = exp(-lipDistance * lipDistance);
     vec3 violet = vec3(0.56, 0.26, 1.0);
     vec3 color = mix(uTint, violet, 0.3 + 0.25 * sin(a * 3.0 + uTime * 0.2));
     float energy = 1.0 + beat(1.0) * 0.8 + response(1.0) * 1.5;

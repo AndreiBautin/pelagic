@@ -17,12 +17,14 @@ export const bloomVertex = /* glsl */ `
   varying vec3 vLight;
 
   float response(float k) {
-    return exp(-pow((k - uPulseAge * 1.3) * 7.0, 2.0)) *
+    float d = (k - uPulseAge * 1.3) * 7.0;
+    return exp(-d * d) *
       step(0.0, uPulseAge) * step(uPulseAge, 1.4);
   }
   float beat(float k) {
     float front = fract(uTime * 2.15 / TAU + 0.2) * 1.25 - 0.1;
-    return exp(-pow((k - front) * 8.0, 2.0));
+    float d = (k - front) * 8.0;
+    return exp(-d * d);
   }
 
   void main() {

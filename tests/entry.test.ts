@@ -13,7 +13,8 @@ test('the first document paint uses the portfolio background before modules', ()
   );
 });
 
-test('entry offers only the jellyfish and an immediately available portfolio return', () => {
+test('entry offers the selected open-water animals and an immediately available portfolio return', () => {
+  expect(html).toContain('a manta ray and a hammerhead shark');
   expect(html).not.toContain('id="ocean-mode"');
   expect(html).toContain('href="https://andreibautin.github.io/#pelagic"');
   expect(html).not.toContain('data-add=');
