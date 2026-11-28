@@ -301,6 +301,29 @@ export class JellyfishFilaments {
   private readonly oralNormalAttr: THREE.BufferAttribute | undefined;
   private readonly pearlPositions: Float32Array;
   private readonly pearlAttr: THREE.BufferAttribute | undefined;
+  /** Reused by every sample. Frills read both at once, so they stay distinct. */
+  private readonly scratchFrame: Frame = {
+    tx: 0,
+    ty: -1,
+    tz: 0,
+    nx: 1,
+    ny: 0,
+    nz: 0,
+    bx: 0,
+    by: 0,
+    bz: 1,
+  };
+  private readonly scratchOriented: Frame = {
+    tx: 0,
+    ty: 0,
+    tz: 0,
+    nx: 1,
+    ny: 0,
+    nz: 0,
+    bx: 0,
+    by: 0,
+    bz: 1,
+  };
 
   constructor(
     creature: Creature,
@@ -463,17 +486,17 @@ export class JellyfishFilaments {
 
   private frame(filament: number, sample: number): Frame {
     const offset = ((this.frameOffset[filament] ?? 0) + sample) * 9;
-    return {
-      tx: this.frames[offset] ?? 0,
-      ty: this.frames[offset + 1] ?? -1,
-      tz: this.frames[offset + 2] ?? 0,
-      nx: this.frames[offset + 3] ?? 1,
-      ny: this.frames[offset + 4] ?? 0,
-      nz: this.frames[offset + 5] ?? 0,
-      bx: this.frames[offset + 6] ?? 0,
-      by: this.frames[offset + 7] ?? 0,
-      bz: this.frames[offset + 8] ?? 1,
-    };
+    const frame = this.scratchFrame;
+    frame.tx = this.frames[offset] ?? 0;
+    frame.ty = this.frames[offset + 1] ?? -1;
+    frame.tz = this.frames[offset + 2] ?? 0;
+    frame.nx = this.frames[offset + 3] ?? 1;
+    frame.ny = this.frames[offset + 4] ?? 0;
+    frame.nz = this.frames[offset + 5] ?? 0;
+    frame.bx = this.frames[offset + 6] ?? 0;
+    frame.by = this.frames[offset + 7] ?? 0;
+    frame.bz = this.frames[offset + 8] ?? 1;
+    return frame;
   }
 
   private rebuildFrames(): void {
@@ -610,14 +633,14 @@ export class JellyfishFilaments {
       Math.sin(t * 6 + time * 0.45 + jitter * 3) * 0.35;
     const cosine = Math.cos(torsion);
     const sine = Math.sin(torsion);
-    return {
-      nx: frame.nx * cosine + frame.bx * sine,
-      ny: frame.ny * cosine + frame.by * sine,
-      nz: frame.nz * cosine + frame.bz * sine,
-      bx: frame.bx * cosine - frame.nx * sine,
-      by: frame.by * cosine - frame.ny * sine,
-      bz: frame.bz * cosine - frame.nz * sine,
-    };
+    const oriented = this.scratchOriented;
+    oriented.nx = frame.nx * cosine + frame.bx * sine;
+    oriented.ny = frame.ny * cosine + frame.by * sine;
+    oriented.nz = frame.nz * cosine + frame.bz * sine;
+    oriented.bx = frame.bx * cosine - frame.nx * sine;
+    oriented.by = frame.by * cosine - frame.ny * sine;
+    oriented.bz = frame.bz * cosine - frame.nz * sine;
+    return oriented;
   }
 
   private fillRibbon(
