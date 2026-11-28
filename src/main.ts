@@ -67,7 +67,14 @@ try {
   resize();
   window.addEventListener('resize', resize);
   scene.controls.autoRotate = false;
-  connectControls(scene, creature, audio, preferences, announce, resize);
+  const advanceSwim = connectControls(
+    scene,
+    creature,
+    audio,
+    preferences,
+    announce,
+    resize,
+  );
   scene.canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
     fail();
@@ -79,7 +86,9 @@ try {
     frameCount = 0,
     frameTime = 0;
   const stop = startFrames((seconds, milliseconds) => {
-    creature.advance(seconds * (preferences.gentle ? 0.3 : 1));
+    const step = seconds * (preferences.gentle ? 0.3 : 1);
+    creature.advance(step);
+    advanceSwim(step);
     if (preferences.quality === 'auto' && quality.sample(milliseconds))
       resize();
     scene.render();

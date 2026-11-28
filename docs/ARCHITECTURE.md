@@ -2,7 +2,7 @@
 
 This is a client-only visual experience. Browser-free `simulation/` owns the
 organism's bounded motion; `render/` consumes its state; `ui/` binds controls.
-There are no stored records, domain services, network APIs or accounts. ESLint
+There is no account. The browser stores the last swim snapshot, and the swim worker is the only network API. ESLint
 and planted violations enforce module direction and ambient-service rules.
 
 ## One frame and interaction, end to end
@@ -123,6 +123,12 @@ Final pagehide disposes audio and stops the frame loop/scene exactly once.
 `platform/capture.ts` requests a PNG download. Encoder and dispatch failures
 are retryable and log no image data. Success says download requested, never
 claims the browser wrote a file. Capture preserves simulation and camera state.
+
+## Swim sandbox
+
+Clicking a visible animal, or pressing 1, 2 or 3, pilots that animal immediately. WASD or the arrows move along the mouse look direction, Q and E change depth, and Space or the pulse button fires that animal's signature action: a jellyfish light pulse, a manta glide burst or a hammerhead dash. The existing spectral pulse age still drives the light. Escape, or Reset view, eases the camera back to the scenic orbit and the animals steer home. While any animal is under control, the other two yield and separate instead of staying on the authored paths. Those paths remain the scenic rest pose and still share simulation time.
+
+`simulation/swim.ts` is the motion step. The browser predicts it and posts bounded batches to same-origin `POST /api/swim`. `src/server/worker.ts` validates the snapshot and runs that same step. `GET /api/health` only reports the service. Vite middleware serves both on port 4392 during development. `npm run build` also writes a Worker bundle to `dist-server/`. A failed or stale response never replaces the last good snapshot and never labels the link live. The tab hides by skipping frames. The browser store keeps the last valid freed snapshot so a reload can ease back into the overview without dropping those positions.
 
 ## Deliberate limits
 

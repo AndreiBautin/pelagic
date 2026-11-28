@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#030907" />
     <meta
       name="description"
-      content="A luminous jellyfish, a gliding manta ray and a hammerhead share one open-water scene. Orbit, inspect and send light through the water."
+      content="A luminous jellyfish, a gliding manta ray and a hammerhead share one open-water scene. Click one to swim with it."
     />
     <title>PELAGIC | Interactive Ocean Life</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -26,7 +26,7 @@
     <main id="app">
       <canvas
         id="ocean"
-        aria-label="Open water with a luminous jellyfish, a manta ray and a hammerhead shark. Drag to orbit, scroll to inspect, move to guide the jellyfish and click to send a light pulse."
+        aria-label="Open water with a luminous jellyfish, a manta ray and a hammerhead shark. Click an animal to swim. Keys 1, 2 and 3 select them. WASD swims, Q and E change depth, and the mouse looks. Escape returns to the overview."
         tabindex="0"
       ></canvas>
       <div class="vignette" aria-hidden="true"></div>
@@ -138,9 +138,10 @@
       <footer class="chrome footer">
         <div class="interaction">
           <p id="hint">
-            Drag to orbit <span>·</span> Scroll to inspect <span>·</span> Click
-            to pulse
+            Click an animal to swim <span>·</span> 1 2 3 selects
+            <span>·</span> Esc returns
           </p>
+          <p id="swim-link" class="swim-link">Swim link idle</p>
           <button id="pulse" class="pulse-button">
             <span class="pulse-symbol" aria-hidden="true"></span
             ><span id="pulse-label">Light pulse</span

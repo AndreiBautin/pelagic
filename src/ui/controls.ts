@@ -5,6 +5,7 @@ import { log } from '../platform/logger';
 import { bindCanvasInput } from './input';
 import { bindCapture } from './capture';
 import { bindShortcuts } from './keyboard';
+import { connectPilot } from './pilot';
 import { bindSettings } from './settings';
 export function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -22,7 +23,7 @@ export function connectControls(
   preferences: Preferences,
   announce: (message: string) => void,
   resize: () => void,
-): void {
+): (seconds: number) => void {
   const canvas = scene.canvas;
   const panels = bindSettings(
     {
@@ -36,7 +37,14 @@ export function connectControls(
     },
     document,
   );
+  const pilot = connectPilot(scene, creature, announce, () => {
+    audio.pulse();
+  });
   const pulse = (): void => {
+    if (pilot.piloting()) {
+      pilot.action();
+      return;
+    }
     if (
       creature.pulse(creature.attracted ? creature.target : creature.position)
     ) {
@@ -44,7 +52,11 @@ export function connectControls(
     }
   };
   element('pulse').addEventListener('click', pulse);
-  bindCanvasInput(canvas, window, document, scene, creature, pulse);
+  bindCanvasInput(canvas, window, document, scene, creature, pulse, {
+    piloting: pilot.piloting,
+    pick: pilot.pick,
+    look: pilot.look,
+  });
   element<HTMLInputElement>('glow').addEventListener('input', (event) => {
     const value = (event.currentTarget as HTMLInputElement).valueAsNumber;
     scene.uniforms.uGlow.value = value / 100;
@@ -95,6 +107,7 @@ export function connectControls(
   bindCapture(element('capture'), scene, announce);
   element('reset').addEventListener('click', () => {
     creature.attracted = false;
+    pilot.release();
     scene.resetCamera();
     scene.controls.autoRotate = false;
     announce('View reset.');
@@ -155,10 +168,11 @@ export function connectControls(
     ),
   );
   bindShortcuts(document, {
-    escape: () => panels.closeTopmost(),
+    escape: () => panels.closeTopmost() || pilot.release(),
     hide: () => panels.setInterfaceHidden(!panels.interfaceHidden),
     sound: () => void toggleSound(),
     fullscreen: () => void fullscreen(),
     pulse,
   });
+  return pilot.advance;
 }

@@ -13,7 +13,7 @@
     "test": "node scripts/check-boundaries.mjs && vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "build": "vite build",
+    "build": "vite build && vite build --ssr src/server/worker.ts --outDir dist-server",
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build",
     "prepare": "git config core.hooksPath .githooks",
     "deploy:prepare": "npm run verify"

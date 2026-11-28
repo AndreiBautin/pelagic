@@ -11,6 +11,8 @@ export interface PointerSample {
   button: number;
   buttons: number;
   isPrimary: boolean;
+  movementX?: number;
+  movementY?: number;
 }
 
 interface Contact {
@@ -114,6 +116,15 @@ interface VisibilitySource extends EventTarget {
  * Listens beside OrbitControls without capturing, preventing default or
  * focusing, so orbit and zoom keep their own pointer handling.
  */
+export interface CanvasHooks {
+  /** When true, hover no longer attracts the jellyfish. */
+  piloting?: () => boolean;
+  /** Return true when the click picked an animal. */
+  pick?: (clientX: number, clientY: number) => boolean;
+  /** Mouse look in CSS pixels. No pointer lock. */
+  look?: (dx: number, dy: number) => void;
+}
+
 export function bindCanvasInput(
   canvas: EventTarget,
   win: EventTarget,
@@ -121,6 +132,7 @@ export function bindCanvasInput(
   scene: InputScene,
   creature: Creature,
   pulse: () => void,
+  hooks?: CanvasHooks,
 ): () => void {
   const gesture = new PointerGesture();
   const release = (): void => {
@@ -146,9 +158,18 @@ export function bindCanvasInput(
       'pointermove',
       (event) => {
         const e = sample(event);
+        if (hooks?.piloting?.()) {
+          const rawX = e.movementX;
+          const rawY = e.movementY;
+          const dx =
+            typeof rawX === 'number' && Number.isFinite(rawX) ? rawX : 0;
+          const dy =
+            typeof rawY === 'number' && Number.isFinite(rawY) ? rawY : 0;
+          if (dx !== 0 || dy !== 0) hooks.look?.(dx, dy);
+        }
         // Drags keep the last guide point, as before; only hover and a still
         // single contact move it.
-        if (!gesture.move(e) || scene.ecosystem) return;
+        if (!gesture.move(e) || scene.ecosystem || hooks?.piloting?.()) return;
         const point = scene.pointAt(e.clientX, e.clientY);
         creature.attract(point);
         scene.setLight(point, true);
@@ -160,6 +181,7 @@ export function bindCanvasInput(
       (event) => {
         const e = sample(event);
         if (!gesture.up(e)) return;
+        if (hooks?.pick?.(e.clientX, e.clientY)) return;
         const point = scene.pointAt(e.clientX, e.clientY);
         if (scene.ecosystem && scene.ocean) scene.ocean.feed(point);
         else {

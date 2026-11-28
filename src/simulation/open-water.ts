@@ -19,12 +19,30 @@ const pose = (
   scale,
 });
 
+/** Authored companion sample shared by the scenic loop and the swim home pose. */
+export function sampleScenicCompanion(
+  animal: CompanionPose,
+  time: number,
+  phase: number,
+  heightPhase: number,
+  center: Vec3,
+): void {
+  const angle = time * 0.09 + phase;
+  if (animal.species === 'manta') {
+    place(animal, angle + Math.PI, 5.5, 5.1, 0.05, 0.3, heightPhase, center);
+  } else {
+    place(animal, angle + 0.65, 6.5, 5.4, -1.65, 0.22, heightPhase, center);
+  }
+}
+
 /** Exactly two authored open-water paths; no tank bounds or population system. */
 export class OpenWater {
   readonly manta = pose('manta', 1.05);
   readonly hammerhead = pose('hammerhead', 1.45);
-  private readonly phase: number;
-  private readonly heightPhase: number;
+  /** Path phase, exposed so a swim snapshot can return to the same loop. */
+  readonly phase: number;
+  /** Vertical phase, paired with `phase` for the authored rise. */
+  readonly heightPhase: number;
 
   constructor(random: () => number) {
     this.phase = (random() - 0.5) * 0.12;
@@ -42,34 +60,46 @@ export class OpenWater {
       !Number.isFinite(center.z)
     )
       return false;
-    const angle = time * 0.09 + this.phase;
-    this.place(this.manta, angle + Math.PI, 5.5, 5.1, 0.05, 0.3, center);
-    this.place(this.hammerhead, angle + 0.65, 6.5, 5.4, -1.65, 0.22, center);
+    sampleScenicCompanion(
+      this.manta,
+      time,
+      this.phase,
+      this.heightPhase,
+      center,
+    );
+    sampleScenicCompanion(
+      this.hammerhead,
+      time,
+      this.phase,
+      this.heightPhase,
+      center,
+    );
     return true;
   }
+}
 
-  private place(
-    animal: CompanionPose,
-    angle: number,
-    radiusX: number,
-    radiusZ: number,
-    level: number,
-    rise: number,
-    center: Vec3,
-  ): void {
-    const sin = Math.sin(angle);
-    const cos = Math.cos(angle);
-    animal.position.x = center.x + radiusX * cos;
-    animal.position.y =
-      center.y + level + rise * Math.sin(angle * 2 + this.heightPhase);
-    animal.position.z = center.z + radiusZ * sin;
-    const dx = -radiusX * sin;
-    const dy = rise * 2 * Math.cos(angle * 2 + this.heightPhase);
-    const dz = radiusZ * cos;
-    const length = Math.hypot(dx, dy, dz);
-    animal.heading.x = dx / length;
-    animal.heading.y = dy / length;
-    animal.heading.z = dz / length;
-    animal.bank = animal.species === 'manta' ? -0.13 + sin * 0.07 : -0.08;
-  }
+function place(
+  animal: CompanionPose,
+  angle: number,
+  radiusX: number,
+  radiusZ: number,
+  level: number,
+  rise: number,
+  heightPhase: number,
+  center: Vec3,
+): void {
+  const sin = Math.sin(angle);
+  const cos = Math.cos(angle);
+  animal.position.x = center.x + radiusX * cos;
+  animal.position.y =
+    center.y + level + rise * Math.sin(angle * 2 + heightPhase);
+  animal.position.z = center.z + radiusZ * sin;
+  const dx = -radiusX * sin;
+  const dy = rise * 2 * Math.cos(angle * 2 + heightPhase);
+  const dz = radiusZ * cos;
+  const length = Math.hypot(dx, dy, dz);
+  animal.heading.x = dx / length;
+  animal.heading.y = dy / length;
+  animal.heading.z = dz / length;
+  animal.bank = animal.species === 'manta' ? -0.13 + sin * 0.07 : -0.08;
 }

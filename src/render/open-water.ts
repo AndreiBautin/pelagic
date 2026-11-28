@@ -26,13 +26,28 @@ export class OpenWaterView {
     this.manta = manta;
     this.hammerhead = hammerhead;
     this.root.name = 'open-water-companions';
+    manta.root.userData.species = 'manta';
+    hammerhead.root.userData.species = 'hammerhead';
     this.root.add(manta.root, hammerhead.root);
   }
 
-  update(time: number, center: Vec3): void {
-    if (!this.life.sample(time, center)) return;
-    this.apply(this.manta, this.life.manta, time);
-    this.apply(this.hammerhead, this.life.hammerhead, time);
+  seeds(): { phase: number; heightPhase: number } {
+    return { phase: this.life.phase, heightPhase: this.life.heightPhase };
+  }
+
+  update(
+    time: number,
+    center: Vec3,
+    driven?: { manta: CompanionPose; hammerhead: CompanionPose } | null,
+  ): void {
+    if (!driven) {
+      if (!this.life.sample(time, center)) return;
+      this.apply(this.manta, this.life.manta, time);
+      this.apply(this.hammerhead, this.life.hammerhead, time);
+      return;
+    }
+    this.apply(this.manta, driven.manta, time);
+    this.apply(this.hammerhead, driven.hammerhead, time);
   }
 
   private apply(model: Swimmer, pose: CompanionPose, time: number): void {

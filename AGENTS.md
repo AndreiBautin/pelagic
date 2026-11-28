@@ -1,6 +1,6 @@
 # Decisions and traps
 
-- This is a client-only visual experience: use modules, not domain/application/repository layers. No stored records or network services.
+- Use modules, not domain/application/repository layers. The browser keeps the last swim snapshot. The only network service is the stateless `src/server/worker.ts` swim batch on `/api/swim`.
 - `simulation/` is browser- and Three.js-free, enforced by lint. `render/` consumes its state. Neither render nor platform imports UI.
 - Pass elapsed time and seeded randomness explicitly. Keep logging in platform/logger.ts, config parsing total, and browser clocks in platform/runtime.ts.
 - Port 4392 is pinned in scripts, Vite and the launcher. Never silently choose another port.

@@ -89,6 +89,17 @@ export default ts.config(
       ],
     },
   },
+  {
+    files: ['src/platform/persistence.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...restrictions.filter(
+          (rule) => !rule.selector.includes('localStorage'),
+        ),
+      ],
+    },
+  },
   ...[
     ['logger', "callee.object.name='console'"],
     ['runtime', 'callee.object.name=/^(Date|performance)$/'],

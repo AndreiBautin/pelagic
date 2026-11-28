@@ -17,6 +17,8 @@ import { forkRandom } from '../simulation/math';
 import { MantaRay } from './manta';
 import { Hammerhead } from './hammerhead';
 import { OpenWaterView, openWaterFraming } from './open-water';
+import type { CompanionPose } from '../simulation/open-water';
+import type { SwimSpecies } from '../simulation/swim';
 
 export const BACKDROP = 0x030907;
 const EXPOSURE = 1.25;
@@ -62,6 +64,22 @@ export class OceanScene {
   private height = 1;
   private disposed = false;
   private framingScale = 1;
+  private driven: { manta: CompanionPose; hammerhead: CompanionPose } | null =
+    null;
+  private jellyYaw: number | null = null;
+  private readonly chase = {
+    active: false,
+    blend: 0,
+    position: new THREE.Vector3(),
+    heading: new THREE.Vector3(0, 0, 1),
+    behind: new THREE.Vector3(),
+    look: new THREE.Vector3(),
+  };
+  private readonly scenicCamera = {
+    ready: false,
+    position: new THREE.Vector3(),
+    target: new THREE.Vector3(),
+  };
   constructor(
     canvas: HTMLCanvasElement,
     creature: Creature,
@@ -122,6 +140,7 @@ export class OceanScene {
       new Hammerhead(this.uniforms, fork()),
       fork(),
     );
+    this.bell.root.userData.species = 'jellyfish';
     this.scene.add(this.bell.root, this.filaments.root, this.companions.root);
     this.makeParticles(random);
     for (let i = 0; i < 8; i++) {
@@ -240,6 +259,76 @@ export class OceanScene {
       1 / Math.max(1, Math.round(height * ratio)),
     );
   }
+  companionSeeds(): { phase: number; heightPhase: number } {
+    return this.companions.seeds();
+  }
+  /** Raycast the visible jellyfish, manta and hammerhead. Empty water misses. */
+  pickSpecies(clientX: number, clientY: number): SwimSpecies | null {
+    this.pointer.set(
+      (clientX / this.width) * 2 - 1,
+      (-clientY / this.height) * 2 + 1,
+    );
+    this.ray.setFromCamera(this.pointer, this.camera);
+    this.ray.params.Points.threshold = 0.45;
+    const hits = this.ray.intersectObjects(
+      [this.bell.root, this.companions.root],
+      true,
+    );
+    for (const hit of hits) {
+      let node: THREE.Object3D | null = hit.object;
+      while (node) {
+        const species = node.userData.species;
+        if (
+          species === 'jellyfish' ||
+          species === 'manta' ||
+          species === 'hammerhead'
+        )
+          return species;
+        node = node.parent;
+      }
+    }
+    return null;
+  }
+  setSwim(options: {
+    poses: { manta: CompanionPose; hammerhead: CompanionPose } | null;
+    jellyYaw: number | null;
+    blend: number;
+    chasePosition: { x: number; y: number; z: number } | null;
+    chaseHeading: { x: number; y: number; z: number } | null;
+  }): void {
+    this.driven = options.poses;
+    this.jellyYaw = options.jellyYaw;
+    const blend = Math.min(1, Math.max(0, options.blend));
+    if (blend > 0 && options.chasePosition && options.chaseHeading) {
+      if (!this.scenicCamera.ready) {
+        this.scenicCamera.position.copy(this.camera.position);
+        this.scenicCamera.target.copy(this.controls.target);
+        this.scenicCamera.ready = true;
+      }
+      this.chase.active = true;
+      this.chase.blend = blend;
+      this.controls.enabled = false;
+      this.chase.position.set(
+        options.chasePosition.x,
+        options.chasePosition.y,
+        options.chasePosition.z,
+      );
+      this.chase.heading.set(
+        options.chaseHeading.x,
+        options.chaseHeading.y,
+        options.chaseHeading.z,
+      );
+      return;
+    }
+    this.chase.active = false;
+    this.controls.enabled = true;
+    if (this.scenicCamera.ready) {
+      this.camera.position.copy(this.scenicCamera.position);
+      this.controls.target.copy(this.scenicCamera.target);
+      this.scenicCamera.ready = false;
+      this.controls.update();
+    }
+  }
   pointAt(clientX: number, clientY: number): THREE.Vector3 {
     this.pointer.set(
       (clientX / this.width) * 2 - 1,
@@ -262,8 +351,9 @@ export class OceanScene {
     this.bell.root.position.set(c.position.x, c.position.y, c.position.z);
     const scale = c.scale;
     this.bell.root.scale.set(scale.x, scale.y, scale.z);
+    this.bell.root.rotation.y = this.jellyYaw ?? 0;
     this.filaments.update(c.time);
-    this.companions.update(c.time, c.position);
+    this.companions.update(c.time, c.position, this.driven);
     for (let i = 0; i < this.rings.length; i++) {
       const ring = this.rings[i]!,
         ripple = c.ripples[i];
@@ -275,7 +365,27 @@ export class OceanScene {
       ring.scale.setScalar(Math.max(0.01, age * 3.8));
       ring.material.opacity = Math.exp(-age * 1.8) * 0.12;
     }
-    this.controls.update();
+    if (this.chase.active) {
+      const heading = this.chase.heading;
+      if (heading.lengthSq() < 1e-4) heading.set(0, 0, 1);
+      heading.normalize();
+      this.chase.behind
+        .copy(this.chase.position)
+        .addScaledVector(heading, -7.2);
+      this.chase.behind.y += 2.15;
+      this.chase.look.copy(this.chase.position).addScaledVector(heading, 1.4);
+      this.camera.position.lerpVectors(
+        this.scenicCamera.position,
+        this.chase.behind,
+        this.chase.blend,
+      );
+      this.controls.target.lerpVectors(
+        this.scenicCamera.target,
+        this.chase.look,
+        this.chase.blend,
+      );
+      this.camera.lookAt(this.controls.target);
+    } else this.controls.update();
     this.composer.render();
   }
   resetCamera(): void {
